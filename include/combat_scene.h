@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <random>
 
 #include "card.h"
 #include "common.h"
@@ -23,11 +24,18 @@ class CombatScene: public Scene {
 public:
     enum class Turn { Player, Enemy };
 
+private:
+    std::mt19937 m_random_gen;
+    uint32_t m_cards_to_draw = 0;
+    float m_draw_timer = 0.0f;
+
 public:
     Player* m_player = nullptr;
 
-    const std::vector<Card*>* m_deck = nullptr;
+    const std::vector<std::unique_ptr<Card>>* m_deck = nullptr;
     std::vector<Card*> m_hand;
+    std::vector<Card*> m_draw_pile;
+    std::vector<Card*> m_discard_pile;
 
     uint32_t m_turn_number = 0;
     Turn m_turn_state = Turn::Player;
@@ -36,7 +44,19 @@ public:
     std::vector<Enemy*> m_enemies;
 
 private:
+    void shuffle_cards(std::vector<Card*>& cards);
+    void start_player_turn();
+    void end_player_turn();
+    void start_enemy_turn();
+    void end_enemy_turn();
+
     void draw_cards();
+    void queue_draw(uint32_t count);
+    bool draw_card();
+    void discard_hand();
+
+    void layout_hand();
+    void render_hand() const;
 
 public:
     CombatScene();

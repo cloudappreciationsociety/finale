@@ -1,6 +1,8 @@
 #include "card.h"
 
 #include <cmath>
+#include <fstream>
+#include <iostream>
 
 #include "asset_manager.h"
 #include "rlgl.h"
@@ -9,13 +11,13 @@
 // CardModel
 // ============================================================================
 
-CardModel::CardModel(const CardData& data) :
+CardModel::CardModel(const CardDefinition* def) :
     Entity(AssetManager::get().get_texture("card_bg")),
     m_art_frame(AssetManager::get().get_texture("card_art_frame")),
     m_name(AssetManager::get().get_texture("card_name")),
-    m_art(AssetManager::get().get_texture(data.art)),
+    m_art(AssetManager::get().get_texture(def->art)),
     m_cost_icon("i_mana"),
-    m_data(data) {
+    m_def(def) {
     // The BG texture is 32x32 but 4 pixels on each side are blank
     m_texture.m_position = {0.0f, 0.0f};
     m_texture.m_uv_origin = {0.125f, 0.0f};
@@ -43,14 +45,14 @@ CardModel::CardModel(const CardData& data) :
     m_cost_icon.m_texture.m_size = {CardModel::BASE_WIDTH * 0.25f, CardModel::BASE_WIDTH * 0.25f};
     m_cost_icon.m_texture.m_rotation = 0.0f;
 
-    m_cost_text = (data.cost < 0) ? "X" : std::to_string(data.cost);
+    m_cost_text = (def->cost < 0) ? "X" : std::to_string(def->cost);
 
     m_name_font_size =
-        ui::fit_font_size("main", data.display_name, CardModel::BASE_WIDTH * 0.8f, 24);
+        ui::fit_font_size("main", def->display_name, CardModel::BASE_WIDTH * 0.8f, 24);
 
     m_description_layout = ui::fit_text(
         "main",
-        data.description,
+        def->description,
         {CardModel::BASE_WIDTH * 0.8f, CardModel::BASE_HEIGHT * 0.5f},
         18,
         12,
@@ -94,7 +96,7 @@ void CardModel::render() const {
 
     ui::text_outlined(
         "main",
-        m_data.display_name.c_str(),
+        m_def->display_name.c_str(),
         m_name.m_position,
         m_name_font_size,
         WHITE,
@@ -131,7 +133,66 @@ void CardModel::render() const {
 // Card
 // ============================================================================
 
-Card::Card(const CardData& data) : m_model(data) {
+using json = nlohmann::json;
+
+std::unordered_map<std::string, CardDefinition> Card::definitions;
+
+static CardDefinition build_card_def(const std::string& id, const json& data) {
+    CardDefinition cd;
+
+    cd.id = id;
+    cd.display_name = data.at("display_name");
+    cd.art = data.at("art");
+    cd.cost = data.at("cost");
+    cd.description = data.value("description", "");
+
+    static const std::unordered_map<std::string, CardType> CARD_TYPES =
+        {{"attack", CardType::Attack}, {"skill", CardType::Skill}, {"power", CardType::Power}};
+    cd.type = CARD_TYPES.at(data.at("type"));
+
+    static const std::unordered_map<std::string, CardElement> CARD_ELEMENTS =
+        {{"neutral", CardElement::Neutral}, {"fire", CardElement::Fire}, {"ice", CardElement::Ice}};
+    cd.element = CARD_ELEMENTS.at(data.value("element", "neutral"));
+
+    cd.properties = data.at("properties");
+
+    return cd;
+}
+
+bool Card::load_card_defs(const std::string& path) {
+    std::ifstream file(path);
+
+    if (!file.is_open()) {
+        std::cerr << "Unable to open card data file.\n";
+        return false;
+    }
+
+    try {
+        json data = json::parse(file);
+        bool all_loaded = true;
+
+        for (auto it = data.begin(); it != data.end(); ++it) {
+            const std::string card_id = it.key();
+
+            try {
+                Card::definitions.emplace(card_id, build_card_def(card_id, it.value()));
+            } catch (const std::exception& e) {
+                std::cerr << "Failed to load card '" << card_id << "': " << e.what() << '\n';
+                all_loaded = false;
+            }
+        }
+
+        return all_loaded;
+    } catch (const json::parse_error& e) {
+        std::cerr << "JSON syntax error: " << e.what() << '\n';
+        return false;
+    } catch (const json::exception& e) {
+        std::cerr << "JSON error: " << e.what() << '\n';
+        return false;
+    }
+}
+
+Card::Card(const std::string& id) : m_data(Card::definitions.at(id)), m_model(&m_data) {
     m_target_position = m_model.m_position;
     m_target_angle = m_model.m_angle;
     m_target_scale = m_model.get_scale();

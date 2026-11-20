@@ -5,19 +5,24 @@
 #include "asset_manager.h"
 #include "combat_scene.h"
 
+static void generate_starter_deck(std::vector<std::unique_ptr<Card>>& deck) {
+    for (int32_t i = 0; i <= 5; ++i) {
+        deck.push_back(std::unique_ptr<Card>(new Card("fireball")));
+    }
+
+    for (int32_t i = 0; i <= 5; ++i) {
+        deck.push_back(std::unique_ptr<Card>(new Card("ice_shield")));
+    }
+}
+
 GameState::GameState() : m_player(new Player) {
-    m_player->reset_health(60.0f); // Starting health
+    this->reset();
+}
 
-    static CardData cd;
-    cd.art = "ca_fireball";
-    cd.cost = 1;
-    cd.description = "Deal 6 damage";
-    cd.display_name = "Fireball";
-    cd.id = "fireball";
-    cd.type = CardType::Attack;
+void GameState::reset() {
+    m_player->reset_health(60.0f);
 
-    Card* card = new Card(cd);
-    m_deck.push_back(card);
+    generate_starter_deck(m_deck);
 }
 
 void GameState::switch_scene() {

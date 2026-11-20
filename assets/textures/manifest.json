@@ -34,6 +34,7 @@
 
     "ui_end_turn_btn": { "path": "ui/end-turn-btn.png" },
 
+    "i_card_pile": { "path": "icons/card-pile.png" },
     "i_fire": { "path": "icons/fire.png" },
     "i_defense": { "path": "icons/defense.png" },
     "i_gold": { "path": "icons/gold.png" },

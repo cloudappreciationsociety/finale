@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <memory>
 
 #include "card.h"
 #include "common.h"
@@ -11,7 +12,7 @@
 class GameState {
 public:
     uint32_t m_gold = 0;
-    std::vector<Card*> m_deck;
+    std::vector<std::unique_ptr<Card>> m_deck;
     uint32_t m_current_level = 1;
     Map m_map;
 
@@ -26,6 +27,7 @@ private:
 public:
     GameState();
 
+    void reset();
     void start_level();
 
     void update(float delta_time);

@@ -1,4 +1,5 @@
 #include "asset_manager.h"
+#include "card.h"
 #include "combat_scene.h"
 #include "constants.h"
 #include "game_state.h"
@@ -19,10 +20,18 @@ void initialize() {
     SetTargetFPS(constants::TARGET_FPS);
     InitAudioDevice();
 
+    // Fonts
     AssetManager::get().load_font("main", "assets/fonts/Minecraft.ttf");
 
+    // Textures
     if (!AssetManager::get().load_textures("assets/textures/manifest.json")) {
         std::cerr << "Failed to load textures.\n";
+        std::exit(EXIT_FAILURE);
+    }
+
+    // Card data
+    if (!Card::load_card_defs("resources/cards.json")) {
+        std::cerr << "Failed to load card definitions.\n";
         std::exit(EXIT_FAILURE);
     }
 

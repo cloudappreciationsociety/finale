@@ -1,0 +1,74 @@
+{
+    "fireball": {
+        "cost": 1,
+        "display_name": "Fireball",
+        "art": "ca_fireball",
+        "description": "Deal ${damage} damage",
+        "type": "attack",
+        "element": "fire",
+
+        "properties": {
+            "damage": 6
+        }
+    },
+    "ice_shield": {
+        "cost": 1,
+        "display_name": "Ice Shield",
+        "art": "ca_ice_shield",
+        "description": "Gain ${defense} defense",
+        "type": "skill",
+        "element": "ice",
+
+        "properties": {
+            "defense": 5
+        }
+    },
+    "pyroblast": {
+        "cost": 2,
+        "display_name": "Pyroblast",
+        "art": "ca_pyroblast",
+        "description": "Deal ${damage} damage",
+        "type": "attack",
+        "element": "fire",
+
+        "properties": {
+            "damage": 15
+        }
+    },
+    "combustion": {
+        "cost": 1,
+        "display_name": "Combustion",
+        "art": "ca_combustion",
+        "description": "Deal ${damage} damage to all enemies",
+        "type": "attack",
+        "element": "fire",
+
+        "properties": {
+            "damage": 5
+        }
+    },
+    "wall_of_fire": {
+        "cost": 1,
+        "display_name": "Wall of Fire",
+        "art": "ca_wall_of_fire",
+        "description": "Deal ${damage} damage to all enemies",
+        "type": "attack",
+        "element": "fire",
+
+        "properties": {
+            "damage": 5
+        }
+    },
+    "self_immolate": {
+        "cost": 2,
+        "display_name": "Self Immolate",
+        "art": "ca_self_immolate",
+        "description": "Whenever you play a fire card, deal ${damage} to all enemies",
+        "type": "power",
+        "element": "fire",
+
+        "properties": {
+            "damage": 2
+        }
+    }
+}
