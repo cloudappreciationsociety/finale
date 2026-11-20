@@ -1,9 +1,8 @@
 #pragma once
 
+#include "common.h"
 #include "constants.h"
 #include "entity.h"
-
-enum class SceneId { NoScene = -1 };
 
 class Scene {
 protected:
@@ -11,7 +10,9 @@ protected:
     Entity* m_background = nullptr;
 
     std::vector<Entity*> m_entities;
-    SceneId m_next_scene_id = SceneId::NoScene;
+
+public:
+    SceneId m_id = SceneId::None;
 
 public:
     Scene() = default;
@@ -20,10 +21,11 @@ public:
     Scene(const Scene&) = delete;
     Scene& operator=(const Scene&) = delete;
 
-    virtual void initialize();
+    void load_background(const std::string& texture);
+
+    virtual void initialize() = 0;
     virtual void update(float delta_time) = 0;
     virtual void render() const = 0;
     virtual void render_ui() const = 0;
-
     virtual void shutdown();
 };

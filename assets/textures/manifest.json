@@ -1,6 +1,56 @@
 {
-    "bg_cave": {
-        "type": "single",
-        "path": "bg-cave.png"
-    }
+    "bg_cave": { "path": "bg-cave.png" },
+
+    "sorcerer": {
+        "type": "sheet",
+        "path": "sorcerer.png",
+        "dimensions": [4, 1],
+        "default_animation": "idle",
+        "animations": {
+            "idle": {
+                "fps": 4
+            }
+        }
+    },
+    "skeleton": {
+        "type": "sheet",
+        "default_animation": "idle",
+        "animations": {
+            "idle": {
+                "path": "skeleton/idle.png",
+                "dimensions": [8, 1]
+            },
+            "attack": {
+                "path": "skeleton/attack.png",
+                "dimensions": [10, 1],
+                "loop": false
+            }
+        }
+    },
+
+    "card_bg": { "path": "card/bg.png" },
+    "card_name": { "path": "card/name.png" },
+    "card_art_frame": { "path": "card/art-frame.png" },
+
+    "ui_end_turn_btn": { "path": "ui/end-turn-btn.png" },
+
+    "i_fire": { "path": "icons/fire.png" },
+    "i_defense": { "path": "icons/defense.png" },
+    "i_gold": { "path": "icons/gold.png" },
+    "i_health": { "path": "icons/gold.png" },
+    "i_mana": { "path": "icons/mana.png" },
+    "i_intent_attack": { "path": "icons/intent-attack.png" },
+    "i_intent_defend": { "path": "icons/defense.png" },
+    "i_intent_buff": { "path": "icons/intent-buff.png" },
+    "i_intent_debuff": { "path": "icons/intent-debuff.png" },
+
+    "ca_fireball": { "path": "card_art/fireball.png" },
+    "ca_ice_shield": { "path": "card_art/ice-shield.png" },
+    "ca_water_bucket": { "path": "card_art/water-bucket.png" },
+    "ca_pocket_sand": { "path": "card_art/pocket-sand.png" },
+    "ca_zap": { "path": "card_art/zap.png" },
+    "ca_pyroblast": { "path": "card_art/pyroblast.png" },
+    "ca_wall_of_fire": { "path": "card_art/wall-of-fire.png" },
+    "ca_combustion": { "path": "card_art/combustion.png" },
+    "ca_self_immolate": { "path": "card_art/self-immolate.png" }
 }

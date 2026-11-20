@@ -1,13 +1,15 @@
 #pragma once
 
+#include <iostream>
 #include <memory>
 #include <unordered_map>
 
 #include "texture.h"
 
 class AssetManager {
-private:
+public:
     std::unordered_map<std::string, std::unique_ptr<TextureAsset>> m_textures;
+    std::unordered_map<std::string, Font> m_fonts;
 
 public:
     static AssetManager& get() {
@@ -18,12 +20,22 @@ public:
     AssetManager(const AssetManager&) = delete;
     AssetManager& operator=(const AssetManager&) = delete;
 
+    void load_font(const std::string& font_name, const std::string& font_file_path);
     bool load_textures(const std::string& manifest_file_path);
     bool load_audio(const std::string& manifest_file_path);
     void shutdown();
 
     const TextureAsset* get_texture(const std::string& alias) const {
+        if (m_textures.count(alias) == 0) {
+            std::cerr << "Texture '" << alias << "' does not exist.\n";
+            std::exit(EXIT_FAILURE);
+        }
+
         return m_textures.at(alias).get();
+    }
+
+    const Font& get_font(const std::string& alias) const {
+        return m_fonts.at(alias);
     }
 
 private:

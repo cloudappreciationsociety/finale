@@ -1,0 +1,106 @@
+#include "actor.h"
+
+#include <cmath>
+
+#include "ui.h"
+
+void Actor::update(float delta_time) {
+    if (!this->should_update()) {
+        return;
+    }
+
+    if (this->should_animate()) {
+        // Start or return to idle animation
+        if (!m_texture.is_animating() || m_texture.m_animator.is_finished()) {
+            m_texture.set_animation("idle");
+        }
+
+        m_texture.animate(delta_time);
+    }
+}
+
+void Actor::render() const {
+    if (!this->should_render()) {
+        return;
+    }
+
+    Entity::render();
+}
+
+// TODO
+void Actor::render_ui() const {
+    float health_ratio = m_health / m_max_health;
+
+    Vector2 health_bar_size = {250.0f, 25.0f};
+    Vector2 health_bar_top_left = {
+        m_position.x - health_bar_size.x / 2.0f,
+        m_position.y + (m_size.y / 2.0f) + (health_bar_size.y / 2.0f)
+    };
+    Vector2 health_bar_center = ui::center_from_top_left(health_bar_top_left, health_bar_size);
+
+    // Background
+    ui::rectangle(health_bar_top_left, health_bar_size, BLACK, ui::Anchor::TopLeft);
+
+    // Overlay
+    ui::rectangle(
+        health_bar_top_left,
+        {health_ratio * health_bar_size.x, health_bar_size.y},
+        (m_defense == 0.0f) ? RED : GRAY,
+        ui::Anchor::TopLeft
+    );
+
+    // Health info
+    ui::text_outlined(
+        "main",
+        TextFormat(
+            "%i/%i",
+            static_cast<int32_t>(std::ceil(m_health)),
+            static_cast<int32_t>(std::ceil(m_max_health))
+        ),
+        health_bar_center,
+        24,
+        WHITE,
+        1.5f,
+        BLACK
+    );
+
+    if (m_defense > 0.0f) {
+        ui::Icon defense_icon("i_defense");
+        defense_icon.m_texture.m_position = {health_bar_top_left.x, health_bar_center.y};
+        defense_icon.m_texture.m_size = {75.0f, 75.0f};
+        defense_icon.render();
+
+        ui::text_outlined(
+            "main",
+            TextFormat("%i", static_cast<int32_t>(std::ceil(m_defense))),
+            defense_icon.m_texture.m_position,
+            24,
+            WHITE,
+            1.5f,
+            BLACK
+        );
+    }
+}
+
+void Actor::take_damage(float damage) {
+    if (m_defense > 0.0f) {
+        if (m_defense < damage) {
+            damage -= m_defense;
+            m_defense = 0.0f;
+        } else {
+            m_defense = std::max(0.0f, m_defense - damage);
+            damage = 0.0f;
+        }
+    }
+
+    if (damage > 0.0f) {
+        m_health = std::max(0.0f, m_health - damage);
+    }
+}
+
+void Actor::on_start_of_turn() {
+    // Remove defense
+    m_defense = 0.0f;
+}
+
+void Actor::on_end_of_turn() {}

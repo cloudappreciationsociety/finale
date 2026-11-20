@@ -1,44 +1,82 @@
 #include "asset_manager.h"
 #include "combat_scene.h"
 #include "constants.h"
+#include "game_state.h"
 #include "shader_program.h"
 
 enum class AppStatus { RUNNING, TERMINATED };
 AppStatus g_app_status = AppStatus::RUNNING;
 ShaderProgram g_shader;
 Camera2D g_camera = {0};
+GameState* g_game_state = nullptr;
+
+float g_time_accumulator = 0.0f;
+float g_previous_timestamp_sec = 0.0f;
 
 void initialize() {
+    SetTraceLogLevel(LOG_WARNING);
     InitWindow(constants::SCREEN_WIDTH, constants::SCREEN_HEIGHT, "Final");
     SetTargetFPS(constants::TARGET_FPS);
     InitAudioDevice();
 
-    AssetManager::get().load_textures("assets/textures/manifest.json");
+    AssetManager::get().load_font("main", "assets/fonts/Minecraft.ttf");
+
+    if (!AssetManager::get().load_textures("assets/textures/manifest.json")) {
+        std::cerr << "Failed to load textures.\n";
+        std::exit(EXIT_FAILURE);
+    }
 
     g_shader.load("shaders/vertex.glsl", "shaders/fragment.glsl");
 
     g_camera.offset = constants::SCREEN_CENTER;
     g_camera.rotation = 0.0f;
     g_camera.zoom = 1.0f;
+    g_camera.target = constants::SCREEN_CENTER;
+
+    g_game_state = new GameState;
 }
 
-void processInput() {
+void process_input() {
     if (IsKeyDown(KeyboardKey::KEY_Q) || WindowShouldClose()) {
         g_app_status = AppStatus::TERMINATED;
     }
 }
 
-void update() {}
+void update() {
+    float now_sec = static_cast<float>(GetTime());
+    float delta_time = now_sec - g_previous_timestamp_sec;
+    g_previous_timestamp_sec = now_sec;
+
+    delta_time += g_time_accumulator; // fold in any leftover from last frame
+
+    if (delta_time < constants::FIXED_TIMESTEP) {
+        g_time_accumulator = delta_time;
+        return;
+    }
+
+    while (delta_time >= constants::FIXED_TIMESTEP) {
+        Entity::purge();
+
+        g_game_state->update(constants::FIXED_TIMESTEP);
+
+        delta_time -= constants::FIXED_TIMESTEP;
+    }
+
+    g_time_accumulator = delta_time;
+}
 
 void render() {
     BeginDrawing();
     BeginMode2D(g_camera);
+
     g_shader.begin();
-
-    //gCurrentScene->render();
-
+    g_game_state->render();
     g_shader.end();
+
     EndMode2D();
+
+    g_game_state->render_ui();
+
     EndDrawing();
 }
 
@@ -53,7 +91,7 @@ int main() {
     initialize();
 
     while (g_app_status == AppStatus::RUNNING) {
-        processInput();
+        process_input();
         update();
         render();
     }

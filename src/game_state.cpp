@@ -1,0 +1,68 @@
+#include "game_state.h"
+
+#include <iostream>
+
+#include "asset_manager.h"
+#include "combat_scene.h"
+
+GameState::GameState() : m_player(new Player) {
+    m_player->reset_health(60.0f); // Starting health
+
+    static CardData cd;
+    cd.art = "ca_fireball";
+    cd.cost = 1;
+    cd.description = "Deal 6 damage";
+    cd.display_name = "Fireball";
+    cd.id = "fireball";
+    cd.type = CardType::Attack;
+
+    Card* card = new Card(cd);
+    m_deck.push_back(card);
+}
+
+void GameState::switch_scene() {
+    if (m_current_scene) {
+        m_current_scene->shutdown();
+    }
+
+    switch (m_next_scene_id) {
+        case (SceneId::Combat): {
+            CombatScene* combat_scene = new CombatScene();
+            combat_scene->load_room("skeletons"); // TODO: Randomize
+            combat_scene->m_player = m_player.get();
+            combat_scene->m_deck = &m_deck;
+
+            m_current_scene = combat_scene;
+
+            break;
+        }
+
+        default:
+            break;
+    }
+
+    m_current_scene->initialize();
+    m_next_scene_id = SceneId::NoScene;
+}
+
+void GameState::update(float delta_time) {
+    if (m_current_scene) {
+        m_current_scene->update(delta_time);
+    }
+
+    if (m_next_scene_id != SceneId::NoScene) {
+        this->switch_scene();
+    }
+}
+
+void GameState::render() {
+    if (m_current_scene) {
+        m_current_scene->render();
+    }
+}
+
+void GameState::render_ui() {
+    if (m_current_scene) {
+        m_current_scene->render_ui();
+    }
+}

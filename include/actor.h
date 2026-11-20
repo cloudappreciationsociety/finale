@@ -4,17 +4,29 @@
 
 class Actor: public Entity {
 public:
+    std::string m_display_name;
     float m_health;
     float m_max_health;
 
+    float m_defense = 0.0f;
+
 public:
     using Entity::Entity;
+
+    void update(float delta_time) override;
+    void render() const override;
+    virtual void render_ui() const;
+
+    virtual void take_damage(float damage);
+
+    virtual void on_start_of_turn();
+    virtual void on_end_of_turn();
 
     bool is_alive() const {
         return m_health > 0.0f;
     }
 
-    virtual void take_damage(float damage) {
-        m_health = std::max(0.0f, m_health - damage);
+    void reset_health(float health) {
+        m_max_health = m_health = health;
     }
 };
