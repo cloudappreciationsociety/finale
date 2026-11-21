@@ -34,8 +34,8 @@ void GameState::switch_scene() {
         case (SceneId::Combat): {
             CombatScene* combat_scene = new CombatScene();
             combat_scene->load_room("skeletons"); // TODO: Randomize
+            combat_scene->set_deck(m_deck);
             combat_scene->m_player = m_player.get();
-            combat_scene->m_deck = &m_deck;
 
             m_current_scene = combat_scene;
 

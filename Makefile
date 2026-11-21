@@ -1,6 +1,6 @@
 # Source and target
-SRCS = main.cpp $(wildcard src/*.cpp)
-HEADERS = $(wildcard include/*.h) $(shell find third_party -name '*.h' -o -name '*.hpp')
+SRCS = main.cpp $(shell find src -name '*.cpp')
+HEADERS = $(shell find include third_party -name '*.h' -o -name '*.hpp')
 TARGET = raylib_app
 
 # OS detection (macOS = Darwin, Windows via MinGW = MINGW*)

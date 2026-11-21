@@ -1,5 +1,5 @@
 #include "asset_manager.h"
-#include "card.h"
+#include "cards/card.h"
 #include "combat_scene.h"
 #include "constants.h"
 #include "game_state.h"

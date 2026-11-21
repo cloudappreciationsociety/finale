@@ -9,6 +9,11 @@ void Actor::update(float delta_time) {
         return;
     }
 
+    if (!this->is_alive()) {
+        this->m_status = Entity::Status::Inactive;
+        return;
+    }
+
     if (this->should_animate()) {
         // Start or return to idle animation
         if (!m_texture.is_animating() || m_texture.m_animator.is_finished()) {

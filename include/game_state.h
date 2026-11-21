@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <memory>
 
-#include "card.h"
+#include "cards/card.h"
 #include "common.h"
 #include "map.h"
 #include "player.h"
