@@ -16,13 +16,19 @@ static CardDefinition build_card_def(const std::string& id, const json& data) {
     cd.cost = data.at("cost");
     cd.description = data.value("description", "");
 
-    static const std::unordered_map<std::string, CardType> CARD_TYPES =
+    static const std::unordered_map<std::string, CardType> TYPES =
         {{"attack", CardType::Attack}, {"skill", CardType::Skill}, {"power", CardType::Power}};
-    cd.type = CARD_TYPES.at(data.at("type"));
+    cd.type = TYPES.at(data.at("type"));
 
-    static const std::unordered_map<std::string, CardElement> CARD_ELEMENTS =
+    static const std::unordered_map<std::string, CardElement> ELEMENTS =
         {{"neutral", CardElement::Neutral}, {"fire", CardElement::Fire}, {"ice", CardElement::Ice}};
-    cd.element = CARD_ELEMENTS.at(data.value("element", "neutral"));
+    cd.element = ELEMENTS.at(data.value("element", "neutral"));
+
+    static const std::unordered_map<std::string, CardTargetType> TARGET_TYPES = {
+        {"none", CardTargetType::None},
+        {"single", CardTargetType::Single}
+    };
+    cd.target_type = TARGET_TYPES.at(data.value("target_type", "none"));
 
     cd.properties = data.at("properties");
 
@@ -66,6 +72,22 @@ Card::Card(const std::string& id) : m_data(Card::definitions.at(id)), m_model(&m
     m_target_position = m_model.m_position;
     m_target_angle = m_model.m_angle;
     m_target_scale = m_model.get_scale();
+}
+
+// Powers aren't discarded
+bool Card::should_discard_on_play() const {
+    return m_data.type != CardType::Power;
+}
+
+bool Card::can_play() const {
+    return m_combat_context->player->m_mana >= m_data.cost;
+}
+
+void Card::play(Enemy* target) {
+    m_combat_context->player->spend_mana(m_data.cost);
+
+    auto fn = Card::effect_functions.at(m_data.id);
+    fn(m_combat_context, this, target);
 }
 
 void Card::set_pose(Vector2 position, float angle, float scale, bool snap) {

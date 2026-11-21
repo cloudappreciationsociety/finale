@@ -6,6 +6,7 @@
         "description": "Deal ${damage} damage",
         "type": "attack",
         "element": "fire",
+        "target_type": "single",
 
         "properties": {
             "damage": 6
@@ -30,6 +31,7 @@
         "description": "Deal ${damage} damage",
         "type": "attack",
         "element": "fire",
+        "target_type": "single",
 
         "properties": {
             "damage": 15

@@ -14,6 +14,10 @@ void Player::update(float delta_time) {
     Actor::update(delta_time);
 }
 
+void Player::spend_mana(uint32_t amount) {
+    m_mana = std::max(0U, m_mana - amount);
+}
+
 void Player::on_start_of_turn() {
     // Replenish mana
     m_mana = m_max_mana;

@@ -87,6 +87,10 @@ void Actor::render_ui() const {
     }
 }
 
+void Actor::gain_defense(float amount) {
+    m_defense += amount;
+}
+
 void Actor::take_damage(float damage) {
     if (m_defense > 0.0f) {
         if (m_defense < damage) {
@@ -109,3 +113,10 @@ void Actor::on_start_of_turn() {
 }
 
 void Actor::on_end_of_turn() {}
+
+bool Actor::is_hovering(Vector2 point) const {
+    return (
+        std::fabs(point.x - m_position.x) <= m_size.x / 2.0f
+        && std::fabs(point.y - m_position.y) <= m_size.y / 2.0f
+    );
+}

@@ -21,6 +21,8 @@ struct Room {
     std::vector<EnemySpawn> spawns;
 };
 
+// Passed to cards
+
 class CombatScene: public Scene {
 public:
     enum class Turn { Player, Enemy };
@@ -28,6 +30,7 @@ public:
 public:
     Player* m_player = nullptr;
 
+    const std::vector<std::unique_ptr<Card>>* m_starting_cards = nullptr;
     Deck m_deck;
 
     uint32_t m_turn_number = 0;
@@ -35,6 +38,8 @@ public:
     bool m_is_turn_state_complete = false;
 
     std::vector<Enemy*> m_enemies;
+
+    CombatContext m_combat_context;
 
 private:
     void start_player_turn();
@@ -47,6 +52,8 @@ public:
 
     void set_deck(const std::vector<std::unique_ptr<Card>>& cards);
     void load_room(const std::string& room_name);
+    Enemy* get_enemy_target() const;
+
     void initialize() override;
     void update(float delta_time) override;
     void render() const override;

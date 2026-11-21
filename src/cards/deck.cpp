@@ -59,6 +59,14 @@ void Deck::shuffle_cards(std::vector<Card*>& cards) {
     std::shuffle(cards.begin(), cards.end(), m_random_gen);
 }
 
+bool Deck::is_aiming() const {
+    if (!m_selected_card) {
+        return false;
+    }
+
+    return m_selected_card->m_data.target_type != CardTargetType::None;
+}
+
 void Deck::reset() {
     m_draw_pile.clear();
     m_discard_pile.clear();
@@ -107,9 +115,8 @@ bool Deck::draw_card() {
         return true;
     }
 
-    static constexpr float DRAWN_CARD_START_SCALE = 0.12;
     card->m_is_hovered = false;
-    card->set_pose(draw_pile_position(), 0.0f, DRAWN_CARD_START_SCALE, true);
+    card->set_pose(draw_pile_position(), 0.0f, 0.125f, true);
 
     m_hand.push_back(card);
     this->layout_hand();
@@ -148,6 +155,10 @@ void Deck::layout_hand() {
         Card* card = m_hand[i];
         float degrees = fan.degrees_of(i);
 
+        if (card == m_selected_card) {
+            continue;
+        }
+
         if (i == hovered) {
             // Straighten, lift, and draw above every other card
             card->set_pose(fan.raised(fan.position_at(degrees)), 0.0f, fan.m_scale);
@@ -171,23 +182,116 @@ void Deck::layout_hand() {
     }
 }
 
-void Deck::update(float delta_time) {
-    static constexpr float DRAW_INTERVAL = 0.12f;
-    if (m_cards_to_draw > 0) {
-        m_draw_timer -= delta_time;
+void Deck::set_can_play_cards(bool value) {
+    m_can_play_cards = value;
 
-        if (m_draw_timer <= 0.0f) {
-            m_draw_timer = DRAW_INTERVAL;
+    if (!m_can_play_cards) {
+        m_select_offset = {0.0f, 0.0f};
+        m_selected_card = nullptr;
+        m_aim_target = nullptr;
+    }
+}
 
-            if (this->draw_card()) {
-                --m_cards_to_draw;
-            } else {
-                m_cards_to_draw = 0;
-            }
-        }
+void Deck::select_card(Card* card, Vector2 mouse_position) {
+    m_selected_card = card;
+    // Stop the neighbors from sliding away but keep the card enlarged as if hovered
+    m_hovering_card = nullptr;
+    card->m_is_hovered = true;
+
+    const Vector2 position = card->get_model().m_position;
+    m_select_offset = {position.x - mouse_position.x, position.y - mouse_position.y};
+
+    m_aim_target = nullptr;
+}
+
+void Deck::deselect_card() {
+    if (m_selected_card != nullptr) {
+        m_selected_card->m_is_hovered = false;
     }
 
-    const Vector2 mouse_position = GetMousePosition();
+    m_selected_card = nullptr;
+    m_aim_target = nullptr;
+}
+
+void Deck::finish_selection() {
+    static constexpr float PLAY_LINE = 0.75f;
+
+    Card* card = m_selected_card;
+    bool can_play = card->can_play();
+
+    if (this->is_aiming()) {
+        // A targeted card can only be played on an enemy
+        if (can_play && m_aim_target != nullptr) {
+            this->play_selected_card(m_aim_target);
+            return;
+        }
+    } else if (can_play && card->get_model().m_position.y < constants::SCREEN_SIZE.y * PLAY_LINE) {
+        // Any other card is played by dropping it above the play line
+        this->play_selected_card(nullptr);
+        return;
+    }
+
+    this->deselect_card();
+}
+
+void Deck::play_selected_card(Enemy* target) {
+    Card* card = m_selected_card;
+    m_hand.erase(std::remove(m_hand.begin(), m_hand.end(), card), m_hand.end());
+
+    if (card->should_discard_on_play()) {
+        m_discard_pile.push_back(card);
+    }
+
+    this->deselect_card();
+
+    card->play(target);
+}
+
+void Deck::update_selected_card(Vector2 mouse_position) {
+    const bool pressed = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+
+    // We clicked on the hovering card, so select it
+    if (m_selected_card == nullptr) {
+        if (pressed && m_hovering_card != nullptr && m_hovering_card->can_play()) {
+            this->select_card(m_hovering_card, mouse_position);
+        }
+
+        return; // The card will follow the mouse next frame
+    }
+
+    // Right click deselects
+    if (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) {
+        this->deselect_card();
+        return;
+    }
+
+    Card* card = m_selected_card;
+    static constexpr float SELECTED_SCALE = 0.95f;
+
+    if (this->is_aiming()) {
+        // Glide to a spot above the hand and let the arrow do the aiming
+        const Vector2 anchor = {constants::SCREEN_CENTER.x, constants::SCREEN_SIZE.y * 0.85};
+        card->set_pose(anchor, 0.0f, SELECTED_SCALE);
+    } else {
+        // Stick to the mouse, keeping the spot it was selected
+        card->set_pose(
+            {mouse_position.x + m_select_offset.x, mouse_position.y + m_select_offset.y},
+            0.0f,
+            SELECTED_SCALE,
+            true
+        );
+    }
+
+    // The held card is above everything, including the hovered card
+    card->get_model().m_z_index = static_cast<int32_t>(m_hand.size()) + 1;
+
+    // Play the card or cancel if we clicked again
+    if (pressed) {
+        this->finish_selection();
+    }
+}
+
+void Deck::update_hovering_card(Vector2 mouse_position) {
     const int32_t count = static_cast<int32_t>(m_hand.size());
     const Fan fan(count);
 
@@ -235,6 +339,33 @@ void Deck::update(float delta_time) {
         }
 
         m_hovering_card = hovered;
+    }
+}
+
+void Deck::update(float delta_time) {
+    static constexpr float DRAW_INTERVAL = 0.12f;
+    if (m_cards_to_draw > 0) {
+        m_draw_timer -= delta_time;
+
+        if (m_draw_timer <= 0.0f) {
+            m_draw_timer = DRAW_INTERVAL;
+
+            if (this->draw_card()) {
+                --m_cards_to_draw;
+            } else {
+                m_cards_to_draw = 0;
+            }
+        }
+    }
+
+    const Vector2 mouse_position = GetMousePosition();
+
+    if (!m_selected_card) {
+        this->update_hovering_card(mouse_position);
+    }
+
+    if (m_can_play_cards) {
+        this->update_selected_card(mouse_position);
     }
 
     this->layout_hand();

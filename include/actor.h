@@ -17,10 +17,13 @@ public:
     void render() const override;
     virtual void render_ui() const;
 
+    void gain_defense(float amount);
     virtual void take_damage(float damage);
 
     virtual void on_start_of_turn();
     virtual void on_end_of_turn();
+
+    bool is_hovering(Vector2 point) const;
 
     bool is_alive() const {
         return m_health > 0.0f;

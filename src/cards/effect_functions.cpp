@@ -1,12 +1,21 @@
 #include "cards/card.h"
+#include "combat_scene.h"
 
-static void damage(Enemy* target, float amount) {
-    target->take_damage(amount);
+// Helpers
+static void deal_damage(Enemy* target, Card* card) {
+    target->take_damage(card->m_data.properties.at("damage"));
+}
+
+static void gain_defense(CombatContext* ctx, Card* card) {
+    ctx->player->gain_defense(card->m_data.properties.at("defense"));
 }
 
 // clang-format off
 std::unordered_map<std::string, CardEffectFunction> Card::effect_functions = {
-    {"fireball", [](Enemy* e) {
-        damage(e, 6);
+    {"fireball", [](CombatContext* ctx, Card* card, Enemy* e) {
+        deal_damage(e, card);
+    }},
+    {"ice_shield", [](CombatContext* ctx, Card* card, Enemy*) {
+        gain_defense(ctx, card);
     }}
 };

@@ -23,6 +23,8 @@ public:
     CardModel m_model;
     bool m_is_hovered = false;
 
+    CombatContext* m_combat_context = nullptr;
+
 public:
     static bool load_card_defs(const std::string& path);
 
@@ -30,6 +32,13 @@ public:
 
     Card(const Card&) = delete;
     Card& operator=(const Card&) = delete;
+
+    bool should_discard_on_play() const;
+    bool can_play() const;
+    void play(Enemy* target);
+
+    void update(float delta_time);
+    void render() const;
 
     CardModel& get_model() {
         return m_model;
@@ -41,7 +50,4 @@ public:
     bool contains_point(Vector2 point) const {
         return m_model.contains_point(point);
     }
-
-    void update(float delta_time);
-    void render() const;
 };
