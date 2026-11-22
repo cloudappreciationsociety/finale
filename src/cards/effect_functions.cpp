@@ -12,7 +12,7 @@ static void gain_defense(CombatContext* ctx, Card* card) {
 
 // clang-format off
 std::unordered_map<std::string, CardEffectFunction> Card::effect_functions = {
-    {"fireball", [](CombatContext* ctx, Card* card, Enemy* e) {
+    {"fireball", [](CombatContext*, Card* card, Enemy* e) {
         deal_damage(e, card);
     }},
     {"ice_shield", [](CombatContext* ctx, Card* card, Enemy*) {

@@ -187,8 +187,6 @@ void TextureInstance::load_asset(const TextureAsset* asset) {
     m_animator = TextureAnimator();
     m_current_animation.clear();
 
-    const Texture2D& texture = asset->get_texture_2d();
-
     // Unnecessary as this gets computed by TextureAsset::get_texture_area anyway
     if (m_asset->m_type == TextureType::Sheet) {
         Vector2 dimensions = asset->get_dimensions();

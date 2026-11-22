@@ -1,4 +1,4 @@
-#include "ui.h"
+#include "ui/ui.h"
 
 #include <sstream>
 #include <unordered_map>
@@ -12,18 +12,11 @@ static std::unordered_map<ui::Anchor, Vector2> ANCHOR_MULTIPLIERS = {
     {ui::Anchor::Center, {-0.5f, -0.5f}}
 };
 
-Vector2 measure_text(const Font& font, const char* text, float size) {
+static Vector2 measure_text(const Font& font, const char* text, float size) {
     return MeasureTextEx(font, text, size, size * TEXT_SPACING);
 }
 
 namespace ui {
-
-Icon::Icon(const std::string& texture_name) :
-    m_texture(AssetManager::get().get_texture(texture_name)) {}
-
-void Icon::render() const {
-    m_texture.render();
-}
 
 Vector2 center_from_top_left(Vector2 top_left, Vector2 size) {
     return {top_left.x + size.x / 2.0f, top_left.y + size.y / 2.0f};

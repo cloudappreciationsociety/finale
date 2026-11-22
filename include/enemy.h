@@ -2,9 +2,11 @@
 
 #include "actor.h"
 
-class Intent {
-public:
-    enum class Type { Attack, Defend, Buff, Debuff };
+struct Intent {
+    enum class Type { None, Attack, Defend, Buff, Debuff };
+
+    Type type = Type::None;
+    float value = 0.0f;
 };
 
 class Enemy: public Actor {
@@ -15,19 +17,30 @@ public:
     Actor* m_target = nullptr;
     Intent m_intent;
 
+    uint32_t m_cycle_index = 0;
+    uint32_t m_cycle_size = 0;
+
+protected:
+    void perform_intent();
+
+    void advance_cycle() {
+        m_cycle_index = (m_cycle_index + 1) % m_cycle_size;
+    }
+
 public:
     static Enemy* from_type(Enemy::Type type);
 
     using Actor::Actor;
 
-    void render_ui() const override;
+    virtual void choose_intent() = 0; // Sets m_intent for the next turn
+    virtual void take_turn();
 
-    virtual void take_turn() = 0;
+    void render_ui() const override;
 };
 
 class Skeleton: public Enemy {
 public:
     Skeleton();
 
-    void take_turn() override;
+    void choose_intent() override;
 };

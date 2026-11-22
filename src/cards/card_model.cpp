@@ -2,7 +2,6 @@
 
 #include "asset_manager.h"
 #include "rlgl.h"
-#include "ui.h"
 
 bool CardModel::pose_contains_point(Vector2 position, float degrees, float scale, Vector2 point) {
     float radians = -degrees * DEG2RAD;
@@ -24,7 +23,6 @@ CardModel::CardModel(const CardDefinition* def) :
     m_art_frame(AssetManager::get().get_texture("card_art_frame")),
     m_name(AssetManager::get().get_texture("card_name")),
     m_art(AssetManager::get().get_texture(def->art)),
-    m_cost_icon("i_mana"),
     m_def(def) {
     // The BG texture is 32x32 but 4 pixels on each side are blank
     m_texture.m_position = {0.0f, 0.0f};
@@ -46,14 +44,15 @@ CardModel::CardModel(const CardDefinition* def) :
     m_art.m_rotation = 0.0f;
 
     static constexpr float COST_ICON_OFFSET = 15.0f;
-    m_cost_icon.m_texture.m_position = {
-        -(CardModel::BASE_WIDTH * 0.5f) + COST_ICON_OFFSET,
-        -(CardModel::BASE_HEIGHT * 0.5f) + COST_ICON_OFFSET
-    };
-    m_cost_icon.m_texture.m_size = {CardModel::BASE_WIDTH * 0.25f, CardModel::BASE_WIDTH * 0.25f};
-    m_cost_icon.m_texture.m_rotation = 0.0f;
+    m_cost_icon.set_texture("i_mana")
+        .set_position(
+            {-(CardModel::BASE_WIDTH * 0.5f) + COST_ICON_OFFSET,
+             -(CardModel::BASE_HEIGHT * 0.5f) + COST_ICON_OFFSET}
+        )
+        .set_size({CardModel::BASE_WIDTH * 0.25f, CardModel::BASE_WIDTH * 0.25f});
 
-    m_cost_text = (def->cost < 0) ? "X" : std::to_string(def->cost);
+    m_cost_icon.m_text = (def->cost < 0) ? "X" : std::to_string(def->cost);
+    m_cost_icon.m_font_size = 30;
 
     m_name_font_size =
         ui::fit_font_size("main", def->display_name, CardModel::BASE_WIDTH * 0.8f, 24);
@@ -111,16 +110,6 @@ void CardModel::render() const {
     );
 
     m_cost_icon.render();
-    ui::text_outlined(
-        "main",
-        m_cost_text.c_str(),
-        m_cost_icon.m_texture.m_position,
-        30,
-        WHITE,
-        1.5f,
-        BLACK,
-        ui::Anchor::Center
-    );
 
     rlPopMatrix();
 }

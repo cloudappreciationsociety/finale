@@ -27,6 +27,10 @@ class CombatScene: public Scene {
 public:
     enum class Turn { Player, Enemy };
 
+private:
+    ui::Icon m_mana_indicator;
+    ui::Icon m_end_turn_button;
+
 public:
     Player* m_player = nullptr;
 
@@ -39,12 +43,16 @@ public:
 
     std::vector<Enemy*> m_enemies;
 
+    size_t m_enemy_turn_index = 0;
+    float m_enemy_turn_timer = 0;
+
     CombatContext m_combat_context;
 
 private:
     void start_player_turn();
     void end_player_turn();
     void start_enemy_turn();
+    void update_enemy_turn(float delta_time);
     void end_enemy_turn();
 
 public:

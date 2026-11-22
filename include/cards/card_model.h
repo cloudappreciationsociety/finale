@@ -2,7 +2,8 @@
 
 #include "cards/shared.h"
 #include "entity.h"
-#include "ui.h"
+#include "ui/icon.h"
+#include "ui/ui.h"
 
 class CardModel: public Entity {
 public:
@@ -15,7 +16,7 @@ private:
     TextureInstance m_name;
     TextureInstance m_art;
     ui::Icon m_cost_icon;
-    std::string m_cost_text;
+
     int32_t m_name_font_size = 0;
     ui::TextLayout m_description_layout;
 

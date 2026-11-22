@@ -1,13 +1,5 @@
 #include "cards/deck.h"
 
-static Vector2 draw_pile_position() {
-    return {constants::SCREEN_SIZE.x * 0.1f, constants::SCREEN_SIZE.y * 0.9f};
-}
-
-static Vector2 discard_pile_position() {
-    return {constants::SCREEN_SIZE.x * (1.0f - 0.1f), constants::SCREEN_SIZE.y * 0.9f};
-}
-
 static constexpr uint32_t MAX_HAND_SIZE = 10;
 
 static constexpr float ANGLE_STEP = 6.0f; // Degrees between neighboring cards
@@ -53,7 +45,26 @@ public:
     }
 };
 
-Deck::Deck() : m_random_gen(std::random_device {}()) {}
+Deck::Deck() : m_random_gen(std::random_device {}()) {
+    // Draw pile
+
+    m_draw_pile_icon.set_texture("i_card_pile")
+        .set_position({constants::SCREEN_SIZE.x * 0.1f, constants::SCREEN_SIZE.y * 0.9f})
+        .set_size({100.0f, 100.0f});
+
+    m_draw_pile_icon.m_texture.m_is_flipped_x = true;
+    m_draw_pile_icon.m_text_offset = {0.35f, 0.35f};
+    m_draw_pile_icon.m_font_size = 36;
+
+    // Discard pile
+    m_discard_pile_icon.set_texture("i_card_pile")
+        .set_position({constants::SCREEN_SIZE.x * (1.0f - 0.1f), constants::SCREEN_SIZE.y * 0.9f})
+        .set_size({100.0f, 100.0f});
+
+    m_discard_pile_icon.m_text_offset = {-0.35f, 0.35f};
+    m_discard_pile_icon.m_font_size = 36;
+    m_discard_pile_icon.m_texture.m_tint = Fade(WHITE, 0.5f);
+}
 
 void Deck::shuffle_cards(std::vector<Card*>& cards) {
     std::shuffle(cards.begin(), cards.end(), m_random_gen);
@@ -116,7 +127,7 @@ bool Deck::draw_card() {
     }
 
     card->m_is_hovered = false;
-    card->set_pose(draw_pile_position(), 0.0f, 0.125f, true);
+    card->set_pose(m_draw_pile_icon.m_texture.m_position, 0.0f, 0.125f, true);
 
     m_hand.push_back(card);
     this->layout_hand();
@@ -358,6 +369,9 @@ void Deck::update(float delta_time) {
         }
     }
 
+    m_draw_pile_icon.m_text = TextFormat("%i", m_draw_pile.size());
+    m_discard_pile_icon.m_text = TextFormat("%i", m_discard_pile.size());
+
     const Vector2 mouse_position = GetMousePosition();
 
     if (!m_selected_card) {
@@ -388,39 +402,6 @@ void Deck::render_hand() const {
 }
 
 void Deck::render_ui() const {
-    // Draw pile
-    ui::Icon draw_pile_icon("i_card_pile");
-    draw_pile_icon.m_texture.m_position = draw_pile_position();
-    draw_pile_icon.m_texture.m_size = {100.0f, 100.0f};
-    draw_pile_icon.m_texture.m_is_flipped_x = true;
-    draw_pile_icon.render();
-
-    ui::text_outlined(
-        "main",
-        TextFormat("%i", m_draw_pile.size()),
-        {draw_pile_icon.m_texture.m_position.x + draw_pile_icon.m_texture.m_size.x * 0.35f,
-         draw_pile_icon.m_texture.m_position.y + draw_pile_icon.m_texture.m_size.y * 0.35f},
-        36,
-        WHITE,
-        1.5f,
-        BLACK
-    );
-
-    // Discard pile
-    ui::Icon discard_pile_icon("i_card_pile");
-    discard_pile_icon.m_texture.m_position = discard_pile_position();
-    discard_pile_icon.m_texture.m_size = {100.0f, 100.0f};
-    discard_pile_icon.m_texture.m_tint = Fade(WHITE, 0.5f);
-    discard_pile_icon.render();
-
-    ui::text_outlined(
-        "main",
-        TextFormat("%i", m_discard_pile.size()),
-        {discard_pile_icon.m_texture.m_position.x - discard_pile_icon.m_texture.m_size.x * 0.35f,
-         discard_pile_icon.m_texture.m_position.y + discard_pile_icon.m_texture.m_size.y * 0.35f},
-        36,
-        WHITE,
-        1.5f,
-        BLACK
-    );
+    m_draw_pile_icon.render();
+    m_discard_pile_icon.render();
 }

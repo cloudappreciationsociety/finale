@@ -4,7 +4,8 @@
 
 #include "asset_manager.h"
 #include "cards/card.h"
-#include "ui.h"
+#include "ui/icon.h"
+#include "ui/ui.h"
 
 // All possible combat encounters
 static const std::unordered_map<std::string, Room> rooms = []() {
@@ -26,6 +27,19 @@ static const std::unordered_map<std::string, Room> rooms = []() {
 
 CombatScene::CombatScene() {
     m_id = SceneId::Combat;
+
+    m_mana_indicator.set_texture("i_mana")
+        .set_position({constants::SCREEN_SIZE.x * 0.15f, constants::SCREEN_SIZE.y * 0.8f})
+        .set_size({125.0f, 125.0f});
+
+    m_mana_indicator.m_font_size = 36;
+
+    m_end_turn_button.set_texture("ui_end_turn_btn")
+        .set_position({constants::SCREEN_SIZE.x * 0.85f, constants::SCREEN_SIZE.y * 0.8f})
+        .set_size({200.0f, 150.0f});
+
+    m_end_turn_button.m_text = "End turn";
+    m_end_turn_button.m_is_clickable = true;
 }
 
 void CombatScene::start_player_turn() {
@@ -39,12 +53,41 @@ void CombatScene::end_player_turn() {
     m_player->on_end_of_turn();
 
     m_deck.set_can_play_cards(false);
+    m_deck.discard_hand();
 }
 
 void CombatScene::start_enemy_turn() {
     for (Enemy* enemy : m_enemies) {
         enemy->on_start_of_turn();
     }
+
+    m_enemy_turn_index = 0;
+    m_enemy_turn_timer = 0.75f;
+}
+
+void CombatScene::update_enemy_turn(float delta_time) {
+    if (m_turn_state != Turn::Enemy || m_is_turn_state_complete) {
+        return;
+    }
+
+    m_enemy_turn_timer -= delta_time;
+    if (m_enemy_turn_timer > 0.0f) {
+        return;
+    }
+
+    while (m_enemy_turn_index < m_enemies.size() && !m_enemies[m_enemy_turn_index]->is_alive()) {
+        ++m_enemy_turn_index;
+    }
+
+    if (m_enemy_turn_index >= m_enemies.size()) {
+        m_is_turn_state_complete = true;
+        return;
+    }
+
+    m_enemies[m_enemy_turn_index]->take_turn();
+
+    ++m_enemy_turn_index;
+    m_enemy_turn_timer = 0.75f;
 }
 
 void CombatScene::end_enemy_turn() {
@@ -106,6 +149,10 @@ void CombatScene::initialize() {
     m_combat_context.player = m_player;
     m_combat_context.enemies = &m_enemies;
 
+    for (Enemy* enemy : m_enemies) {
+        enemy->m_target = m_player;
+    }
+
     this->start_player_turn();
 }
 
@@ -114,14 +161,28 @@ void CombatScene::update(float delta_time) {
 
     m_deck.update(delta_time);
 
+    bool can_end_turn = m_deck.m_selected_card == nullptr;
+
     // Select the enemy target if we've selected a card that requires a target
     if (m_deck.is_aiming()) {
         m_deck.m_aim_target = this->get_enemy_target();
     }
 
+    m_mana_indicator.m_text = TextFormat("%i/%i", m_player->m_mana, m_player->m_max_mana);
+
+    m_end_turn_button.m_is_enabled = (m_turn_state == Turn::Player);
+    m_end_turn_button.update(can_end_turn);
+
+    if (m_end_turn_button.m_was_clicked && m_turn_state == Turn::Player
+        && !m_is_turn_state_complete) {
+        m_is_turn_state_complete = true;
+    }
+
     for (Enemy* enemy : m_enemies) {
         enemy->update(delta_time);
     }
+
+    this->update_enemy_turn(delta_time);
 
     if (m_is_turn_state_complete) {
         m_is_turn_state_complete = false;
@@ -152,35 +213,8 @@ void CombatScene::render() const {
 }
 
 void CombatScene::render_ui() const {
-    // Mana indicator
-    ui::Icon mana_icon("i_mana");
-    mana_icon.m_texture.m_position = {
-        constants::SCREEN_SIZE.x * 0.15f,
-        constants::SCREEN_SIZE.y * 0.8f
-    };
-    mana_icon.m_texture.m_size = {125.0f, 125.0f};
-    mana_icon.render();
-
-    ui::text_outlined(
-        "main",
-        TextFormat("%i/%i", m_player->m_mana, m_player->m_max_mana),
-        mana_icon.m_texture.m_position,
-        36,
-        WHITE,
-        1.5f,
-        BLACK
-    );
-
-    // Turn button
-    ui::Icon turn_button("ui_end_turn_btn");
-    turn_button.m_texture.m_position = {
-        constants::SCREEN_SIZE.x * 0.85f,
-        constants::SCREEN_SIZE.y * 0.8f
-    };
-    turn_button.m_texture.m_size = {200.0f, 150.0f};
-    turn_button.render();
-
-    ui::text_outlined("main", "End turn", turn_button.m_texture.m_position, 24, WHITE, 1.5f, BLACK);
+    m_mana_indicator.render();
+    m_end_turn_button.render();
 
     // Highlight the aim target
     if (Actor* target = m_deck.m_aim_target) {

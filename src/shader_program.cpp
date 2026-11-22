@@ -2,9 +2,7 @@
 
 #include <iostream>
 
-ShaderProgram::ShaderProgram() : m_is_loaded(false) {
-    m_shader = {0};
-}
+ShaderProgram::ShaderProgram() : m_is_loaded(false) {}
 
 ShaderProgram::~ShaderProgram() {
     unload();
@@ -77,7 +75,6 @@ void ShaderProgram::set_int(const std::string& name, int value) {
 void ShaderProgram::unload() {
     if (m_is_loaded) {
         UnloadShader(m_shader);
-        m_shader = {0};
         m_is_loaded = false;
     }
 }

@@ -42,6 +42,7 @@ public:
 public:
     Entity();
     Entity(const TextureAsset* texture);
+    virtual ~Entity() = default;
 
     Entity(const Entity&) = delete;
     Entity& operator=(const Entity&) = delete;
@@ -49,7 +50,7 @@ public:
     virtual void update(float deltaTime);
     virtual void render() const;
 
-    const bool is_marked_for_deletion() const {
+    bool is_marked_for_deletion() const {
         return m_should_delete;
     }
 

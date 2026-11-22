@@ -19,7 +19,7 @@
 enum class AppStatus { RUNNING, TERMINATED };
 AppStatus g_app_status = AppStatus::RUNNING;
 ShaderProgram g_shader;
-Camera2D g_camera = {0};
+Camera2D g_camera;
 GameState* g_game_state = nullptr;
 
 float g_time_accumulator = 0.0f;

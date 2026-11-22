@@ -3,6 +3,7 @@
 #include <random>
 
 #include "cards/card.h"
+#include "ui/icon.h"
 
 class Deck {
 private:
@@ -10,6 +11,9 @@ private:
     uint32_t m_cards_to_draw = 0;
     float m_draw_timer = 0.0f;
     bool m_can_play_cards = false; // If it's not our turn, disallow card selection and playing
+
+    ui::Icon m_draw_pile_icon;
+    ui::Icon m_discard_pile_icon;
 
 public:
     std::vector<Card*> m_hand;

@@ -2,7 +2,8 @@
 
 #include <cmath>
 
-#include "ui.h"
+#include "ui/icon.h"
+#include "ui/ui.h"
 
 void Actor::update(float delta_time) {
     if (!this->should_update()) {
@@ -70,20 +71,13 @@ void Actor::render_ui() const {
     );
 
     if (m_defense > 0.0f) {
-        ui::Icon defense_icon("i_defense");
-        defense_icon.m_texture.m_position = {health_bar_top_left.x, health_bar_center.y};
-        defense_icon.m_texture.m_size = {75.0f, 75.0f};
-        defense_icon.render();
+        ui::Icon defense_icon;
+        defense_icon.set_texture("i_defense")
+            .set_position({health_bar_top_left.x, health_bar_center.y})
+            .set_size({75.0f, 75.0f});
 
-        ui::text_outlined(
-            "main",
-            TextFormat("%i", static_cast<int32_t>(std::ceil(m_defense))),
-            defense_icon.m_texture.m_position,
-            24,
-            WHITE,
-            1.5f,
-            BLACK
-        );
+        defense_icon.m_text = TextFormat("%i", static_cast<int32_t>(std::ceil(m_defense)));
+        defense_icon.render();
     }
 }
 

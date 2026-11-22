@@ -44,6 +44,7 @@
     "i_intent_defend": { "path": "icons/defense.png" },
     "i_intent_buff": { "path": "icons/intent-buff.png" },
     "i_intent_debuff": { "path": "icons/intent-debuff.png" },
+    "i_intent_none": { "path": "icons/intent-none.png" },
 
     "ca_fireball": { "path": "card_art/fireball.png" },
     "ca_ice_shield": { "path": "card_art/ice-shield.png" },

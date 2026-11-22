@@ -80,7 +80,7 @@ bool Card::should_discard_on_play() const {
 }
 
 bool Card::can_play() const {
-    return m_combat_context->player->m_mana >= m_data.cost;
+    return m_combat_context->player->m_mana >= static_cast<uint32_t>(m_data.cost);
 }
 
 void Card::play(Enemy* target) {

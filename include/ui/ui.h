@@ -16,23 +16,6 @@ struct TextLayout {
     int32_t font_size = 0;
 };
 
-// Just a wrapper around a texture.
-class Icon {
-public:
-    TextureInstance m_texture;
-
-public:
-    Icon(const std::string& texture_name);
-
-    void render() const;
-};
-
-class Tooltip {
-public:
-    std::string m_heading;
-    std::string m_body;
-};
-
 Vector2 center_from_top_left(Vector2 top_left, Vector2 size);
 
 void rectangle(Vector2 position, Vector2 size, Color color, Anchor anchor = Anchor::Center);
