@@ -1,3 +1,4 @@
+#include "audio.h"
 #include "cards/card.h"
 #include "combat_scene.h"
 
@@ -13,6 +14,7 @@ static void gain_defense(CombatContext* ctx, Card* card) {
 // clang-format off
 std::unordered_map<std::string, CardEffectFunction> Card::effect_functions = {
     {"fireball", [](CombatContext*, Card* card, Enemy* e) {
+        Audio::get().play_sound("fireball");
         deal_damage(e, card);
     }},
     {"ice_shield", [](CombatContext* ctx, Card* card, Enemy*) {

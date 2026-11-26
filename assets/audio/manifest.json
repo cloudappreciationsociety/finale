@@ -1,1 +1,22 @@
-{}
+{
+    "fireball": { "path": "sfx/fireball.mp3" },
+
+    "equip_defense": { "path": "sfx/equip-defense.mp3" },
+    "break_defense": { "path": "sfx/break-defense.mp3" },
+    "gain_defense": { "path": "sfx/gain-defense.mp3" },
+
+    "light_damage": { "path": "sfx/light-damage.mp3" },
+    "heavy_damage": { "path": "sfx/heavy-damage.mp3" },
+
+    "block_damage": { "path": "sfx/block-damage.mp3" },
+
+    "music_boss": { 
+        "path": "music/o-fortuna.mp3",
+        "volume": 0.35
+    },
+
+    "music_elite": { 
+        "path": "music/moon.mp3",
+        "volume": 0.35
+    }
+}

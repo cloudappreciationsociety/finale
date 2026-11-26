@@ -4,6 +4,7 @@
 
 #include "asset_manager.h"
 #include "cards/card.h"
+#include "raymath.h"
 #include "ui/icon.h"
 #include "ui/ui.h"
 
@@ -24,6 +25,17 @@ static const std::unordered_map<std::string, Room> rooms = []() {
 
     return t;
 }();
+
+static void draw_target_arrow(Vector2 origin, Vector2 target) {
+    static constexpr float HEIGHT = 250.0f;
+
+    Vector2 c2 = {Lerp(origin.x, target.x, 0.25f), Lerp(origin.y, target.y, 0.25f) - HEIGHT};
+    Vector2 c3 = {Lerp(origin.x, target.x, 0.75f), Lerp(origin.y, target.y, 0.75f) - HEIGHT};
+
+    Vector2 points[] = {origin, c2, c3, target};
+
+    DrawSplineBezierCubic(points, 4, 20.0f, RED);
+}
 
 CombatScene::CombatScene() {
     m_id = SceneId::Combat;
@@ -172,6 +184,7 @@ void CombatScene::update(float delta_time) {
 
     m_end_turn_button.m_is_enabled = (m_turn_state == Turn::Player);
     m_end_turn_button.update(can_end_turn);
+    m_end_turn_button.m_text = (m_turn_state == Turn::Player) ? "End turn" : "Enemy turn";
 
     if (m_end_turn_button.m_was_clicked && m_turn_state == Turn::Player
         && !m_is_turn_state_complete) {
@@ -215,6 +228,16 @@ void CombatScene::render() const {
 void CombatScene::render_ui() const {
     m_mana_indicator.render();
     m_end_turn_button.render();
+
+    if (m_deck.is_aiming()) {
+        Vector2 mouse_position = GetMousePosition();
+        draw_target_arrow(
+            {m_deck.m_selected_card->m_model.m_position.x,
+             m_deck.m_selected_card->m_model.m_position.y
+                 - m_deck.m_selected_card->m_model.m_size.y * 0.5f},
+            mouse_position
+        );
+    }
 
     // Highlight the aim target
     if (Actor* target = m_deck.m_aim_target) {

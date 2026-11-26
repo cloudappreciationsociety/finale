@@ -2,6 +2,7 @@
 
 #include <cmath>
 
+#include "audio.h"
 #include "ui/icon.h"
 #include "ui/ui.h"
 
@@ -82,21 +83,37 @@ void Actor::render_ui() const {
 }
 
 void Actor::gain_defense(float amount) {
+    if (m_defense == 0.0f) {
+        Audio::get().play_sound("equip_defense");
+    } else {
+        Audio::get().play_sound("gain_defense");
+    }
+
     m_defense += amount;
 }
 
 void Actor::take_damage(float damage) {
     if (m_defense > 0.0f) {
-        if (m_defense < damage) {
+        if (m_defense <= damage) {
             damage -= m_defense;
             m_defense = 0.0f;
+
+            Audio::get().play_sound("break_defense");
         } else {
             m_defense = std::max(0.0f, m_defense - damage);
             damage = 0.0f;
+
+            Audio::get().play_sound("block_damage");
         }
     }
 
     if (damage > 0.0f) {
+        if (damage > 15.0f) {
+            Audio::get().play_sound("heavy_damage");
+        } else {
+            Audio::get().play_sound("light_damage");
+        }
+
         m_health = std::max(0.0f, m_health - damage);
     }
 }

@@ -1,0 +1,39 @@
+{
+    "single_skeleton": {
+        "type": "normal",
+
+        "bg": "bg_cave",
+        
+        "enemies": [
+            {
+                "type": "skeleton",
+                "health": 60,
+                "position": [0.75, 0.5]
+            }
+        ]
+    },
+
+    "skeletons": {
+        "type": "normal",
+
+        "bg": "bg_cave",
+        
+        "enemies": [
+            {
+                "type": "skeleton",
+                "health": 14,
+                "position": [0.6, 0.45]
+            },
+            {
+                "type": "skeleton",
+                "health": 15,
+                "position": [0.85, 0.5]
+            },
+            {
+                "type": "skeleton",
+                "health": 18,
+                "position": [0.725, 0.6]
+            }
+        ]
+    }
+}

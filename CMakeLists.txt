@@ -37,7 +37,7 @@ endif()
 
 # 'run' target (relative to source directory instead of build so file paths work)
 add_custom_target(run
-    COMMAND ${PROJECT_NAME}
+    COMMAND $<TARGET_FILE:${PROJECT_NAME}>
     DEPENDS ${PROJECT_NAME}
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
 )

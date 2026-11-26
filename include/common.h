@@ -2,4 +2,4 @@
 
 #include <cstdint>
 
-enum class SceneId { NoScene = -1, None, Map, Combat };
+enum class SceneId { NoScene = -1, None, MainMenu, Map, Combat };

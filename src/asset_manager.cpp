@@ -12,6 +12,8 @@
 using json = nlohmann::json;
 
 static const std::string TEXTURE_DIRECTORY = "assets/textures/";
+static const std::string AUDIO_DIRECTORY = "assets/audio/";
+
 static constexpr size_t NO_SOURCE = static_cast<size_t>(-1);
 
 static Vector2 parse_dimensions(const json& value) {
@@ -242,7 +244,22 @@ bool AssetManager::load_audio(const std::string& manifest_file_path) {
             std::string audio_alias = item.key();
             json audio_data = item.value();
 
-            std::string audio_path = "assets/audio/" + audio_data.at("path").get<std::string>();
+            std::string audio_path = AUDIO_DIRECTORY + audio_data.at("path").get<std::string>();
+
+            const std::string type = audio_data.value("type", "sound");
+            float volume = audio_data.value("volume", 1.0f);
+
+            if (type == "music") {
+                Music music = LoadMusicStream(audio_path.c_str());
+                SetMusicVolume(music, volume);
+
+                m_music.emplace(audio_alias, music);
+            } else {
+                Sound sound = LoadSound(audio_path.c_str());
+                SetSoundVolume(sound, volume);
+
+                m_sounds.emplace(audio_alias, sound);
+            }
         }
 
         return true;
@@ -263,4 +280,14 @@ void AssetManager::shutdown() {
     m_fonts.clear();
 
     m_textures.clear();
+
+    for (auto& pair : m_sounds) {
+        UnloadSound(pair.second);
+    }
+    m_sounds.clear();
+
+    for (auto& pair : m_music) {
+        UnloadMusicStream(pair.second);
+    }
+    m_music.clear();
 }

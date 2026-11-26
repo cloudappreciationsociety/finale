@@ -10,8 +10,8 @@
 **/
 
 #include "asset_manager.h"
+#include "audio.h"
 #include "cards/card.h"
-#include "combat_scene.h"
 #include "constants.h"
 #include "game_state.h"
 #include "shader_program.h"
@@ -39,6 +39,14 @@ void initialize() {
         std::cerr << "Failed to load textures.\n";
         std::exit(EXIT_FAILURE);
     }
+
+    // Audio
+    if (!AssetManager::get().load_audio("assets/audio/manifest.json")) {
+        std::cerr << "Failed to load audio.\n";
+        std::exit(EXIT_FAILURE);
+    }
+
+    Audio::get().load_sounds(AssetManager::get().m_sounds);
 
     // Card data
     if (!Card::load_card_defs("resources/cards.json")) {
@@ -82,6 +90,8 @@ void update() {
         delta_time -= constants::FIXED_TIMESTEP;
     }
 
+    Audio::get().update();
+
     g_time_accumulator = delta_time;
 }
 
@@ -101,6 +111,7 @@ void render() {
 }
 
 void shutdown() {
+    Audio::get().shutdown();
     AssetManager::get().shutdown();
 
     CloseAudioDevice();

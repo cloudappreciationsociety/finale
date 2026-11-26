@@ -4,6 +4,7 @@
 
 #include "asset_manager.h"
 #include "combat_scene.h"
+#include "menu_scene.h"
 
 static void generate_starter_deck(std::vector<std::unique_ptr<Card>>& deck) {
     for (int32_t i = 0; i <= 5; ++i) {
@@ -40,6 +41,9 @@ void GameState::switch_scene() {
             m_current_scene = combat_scene;
 
             break;
+        }
+        case (SceneId::MainMenu): {
+            MainMenuScene* menu = new MainMenuScene();
         }
 
         default:

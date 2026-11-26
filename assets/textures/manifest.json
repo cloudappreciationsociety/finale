@@ -1,5 +1,6 @@
 {
-    "bg_cave": { "path": "bg-cave.png" },
+    "bg_cave": { "path": "bg/cave.png" },
+    "bg_main_menu": { "path": "bg/main-menu.png" },
 
     "sorcerer": {
         "type": "sheet",
@@ -33,6 +34,7 @@
     "card_art_frame": { "path": "card/art-frame.png" },
 
     "ui_end_turn_btn": { "path": "ui/end-turn-btn.png" },
+    "ui_generic_btn": { "path": "ui/generic-btn.png" },
 
     "i_card_pile": { "path": "icons/card-pile.png" },
     "i_fire": { "path": "icons/fire.png" },
