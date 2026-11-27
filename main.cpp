@@ -65,7 +65,7 @@ void initialize() {
 }
 
 void process_input() {
-    if (IsKeyDown(KeyboardKey::KEY_Q) || WindowShouldClose()) {
+    if (IsKeyDown(KeyboardKey::KEY_Q) || WindowShouldClose() || g_game_state->m_should_quit) {
         g_app_status = AppStatus::TERMINATED;
     }
 }

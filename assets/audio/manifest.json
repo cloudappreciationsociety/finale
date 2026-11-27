@@ -10,12 +10,23 @@
 
     "block_damage": { "path": "sfx/block-damage.mp3" },
 
+    "victory": { "path": "sfx/victory.mp3" },
+    "lose": { "path": "sfx/lose.mp3", "volume": 0.4 },
+
+    "music_main_menu": {
+        "type": "music",
+        "path": "music/aranjuez.mp3",
+        "volume": 0.25
+    },
+
     "music_boss": { 
+        "type": "music",
         "path": "music/o-fortuna.mp3",
         "volume": 0.35
     },
 
     "music_elite": { 
+        "type": "music",
         "path": "music/moon.mp3",
         "volume": 0.35
     }

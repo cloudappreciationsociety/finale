@@ -30,8 +30,8 @@ public:
 
     explicit Card(const std::string& id);
 
-    Card(const Card&) = delete;
-    Card& operator=(const Card&) = delete;
+    // Card(const Card&) = delete;
+    // Card& operator=(const Card&) = delete;
 
     bool should_discard_on_play() const;
     bool can_play() const;

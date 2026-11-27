@@ -33,6 +33,10 @@ public:
     }
 
     void reset_health(float health) {
+        if (health > 0.0f) {
+            m_status = Entity::Status::Active;
+        }
+
         m_max_health = m_health = health;
     }
 };

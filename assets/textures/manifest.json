@@ -1,6 +1,9 @@
 {
     "bg_cave": { "path": "bg/cave.png" },
     "bg_main_menu": { "path": "bg/main-menu.png" },
+    "bg_map": { "path": "bg/map.png" },
+    "bg_victory": { "path": "bg/victory.png" },
+    "bg_lose": { "path": "bg/lose.png" },
 
     "sorcerer": {
         "type": "sheet",
@@ -41,13 +44,18 @@
     "i_fire": { "path": "icons/fire.png" },
     "i_defense": { "path": "icons/defense.png" },
     "i_gold": { "path": "icons/gold.png" },
-    "i_health": { "path": "icons/gold.png" },
+    "i_health": { "path": "icons/health.png" },
     "i_mana": { "path": "icons/mana.png" },
     "i_intent_attack": { "path": "icons/intent-attack.png" },
     "i_intent_defend": { "path": "icons/defense.png" },
     "i_intent_buff": { "path": "icons/intent-buff.png" },
     "i_intent_debuff": { "path": "icons/intent-debuff.png" },
     "i_intent_none": { "path": "icons/intent-none.png" },
+    "i_map_enemy": { "path": "icons/map-enemy.png" },
+    "i_map_elite": { "path": "icons/map-elite.png" },
+    "i_map_rest": { "path": "icons/map-rest.png" },
+    "i_map_merchant": { "path": "icons/map-merchant.png" },
+    "i_map_boss": { "path": "icons/map-boss.png" },
 
     "ca_fireball": { "path": "card_art/fireball.png" },
     "ca_ice_shield": { "path": "card_art/ice-shield.png" },

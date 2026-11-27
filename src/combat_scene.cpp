@@ -39,9 +39,7 @@ static void draw_target_arrow(Vector2 origin, Vector2 target) {
     DrawSplineBezierCubic(points, 4, 20.0f, RED);
 }
 
-CombatScene::CombatScene() {
-    m_id = SceneId::Combat;
-
+CombatScene::CombatScene() : Scene(SceneId::Combat) {
     m_mana_indicator.set_texture("i_mana")
         .set_position({constants::SCREEN_SIZE.x * 0.15f, constants::SCREEN_SIZE.y * 0.8f})
         .set_size({125.0f, 125.0f});
@@ -61,6 +59,7 @@ void CombatScene::start_player_turn() {
     EffectPlayer::get().enqueue(new CallbackEffect([this]() {
         m_deck.draw_cards();
         m_player->on_start_of_turn();
+        m_turn_state = CombatScene::Turn::Player;
     }));
 }
 
@@ -72,6 +71,8 @@ void CombatScene::end_player_turn() {
 }
 
 void CombatScene::start_enemy_turn() {
+    m_turn_state = CombatScene::Turn::Enemy;
+
     EffectPlayer::get().enqueue(new effects::Banner("Enemy turn"));
     EffectPlayer::get().enqueue(new CallbackEffect([this]() {
         for (Enemy* enemy : m_enemies) {
@@ -101,14 +102,12 @@ void CombatScene::change_turn_state() {
 
     if (m_turn_state == Turn::Player) {
         this->end_player_turn();
-        m_turn_state = Turn::Enemy;
         this->start_enemy_turn();
     } else {
         this->end_enemy_turn();
 
         // Completed 1 turn cycle, so increment the turn number
         ++m_turn_number;
-        m_turn_state = Turn::Player;
         this->start_player_turn();
     }
 }
@@ -174,6 +173,8 @@ CombatScene::Status CombatScene::get_status() const {
 }
 
 void CombatScene::initialize() {
+    Scene::initialize();
+
     m_player->m_position = {constants::SCREEN_SIZE.x * 0.25f, constants::SCREEN_CENTER.y};
 
     // Initialize combat context
@@ -184,10 +185,16 @@ void CombatScene::initialize() {
         enemy->m_target = m_player;
     }
 
-    this->start_player_turn();
+    EffectPlayer::get().enqueue(new effects::FadeIn(2.0f));
+    EffectPlayer::get().enqueue(new CallbackEffect([this]() { this->start_player_turn(); }));
 }
 
 void CombatScene::update(float delta_time) {
+    if (!m_player->is_alive()) {
+        m_next_scene_id = SceneId::Lose;
+        return;
+    }
+
     EffectPlayer::get().update(delta_time);
     bool is_blocked = EffectPlayer::get().is_blocking();
     bool is_holding_card = m_deck.is_holding_card();
@@ -274,8 +281,6 @@ void CombatScene::render_ui() const {
     m_deck.render_hand();
 
     EffectPlayer::get().render(Effect::Layer::Overlay);
-
-    return;
 }
 
 void CombatScene::shutdown() {

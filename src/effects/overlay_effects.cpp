@@ -1,16 +1,25 @@
 #include "effects/overlay_effects.h"
 
 #include "constants.h"
+#include "effects/easing.h"
 #include "ui/ui.h"
 
 namespace effects {
+
+FadeIn::FadeIn(float duration) : Effect(duration, true, Layer::Overlay) {}
+
+void FadeIn::render() const {
+    float alpha = easing::in_quad(this->get_progress());
+
+    ui::rectangle(constants::SCREEN_CENTER, constants::SCREEN_SIZE, Fade(BLACK, 1.0f - alpha));
+}
 
 Banner::Banner(const std::string& text, float duration, bool blocks) :
     Effect(duration, blocks, Layer::Overlay),
     m_text(text) {}
 
 void Banner::render() const {
-    const float t = this->get_progress();
+    float t = this->get_progress();
 
     // Fade in over the first fifth, hold, fade out over the last fifth
     float alpha = 1.0f;
@@ -20,13 +29,9 @@ void Banner::render() const {
         alpha = (1.0f - t) / 0.2f;
     }
 
-    const float band_height = constants::SCREEN_SIZE.y * 0.18f;
-
-    DrawRectangle(
-        0,
-        static_cast<int>(constants::SCREEN_CENTER.y - band_height / 2.0f),
-        static_cast<int>(constants::SCREEN_SIZE.x),
-        static_cast<int>(band_height),
+    ui::rectangle(
+        constants::SCREEN_CENTER,
+        {constants::SCREEN_WIDTH, constants::SCREEN_HEIGHT * 0.18f},
         Fade(BLACK, 0.6f * alpha)
     );
 

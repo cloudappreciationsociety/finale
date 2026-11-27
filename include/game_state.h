@@ -8,18 +8,22 @@
 #include "map.h"
 #include "player.h"
 #include "scene.h"
+#include "ui/topbar.h"
 
 class GameState {
 public:
-    uint32_t m_gold = 0;
     std::vector<std::unique_ptr<Card>> m_deck;
     uint32_t m_current_level = 1;
     Map m_map;
 
     std::unique_ptr<Player> m_player;
+    ui::Topbar m_topbar;
 
     Scene* m_current_scene = nullptr;
-    SceneId m_next_scene_id = SceneId::Combat;
+
+    std::unordered_map<SceneId, std::unique_ptr<Scene>> m_scenes;
+
+    bool m_should_quit = false;
 
 private:
     void switch_scene();

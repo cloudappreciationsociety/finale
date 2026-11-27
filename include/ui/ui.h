@@ -9,7 +9,7 @@
 namespace ui {
 
 // Is the position the center? Top left corner?
-enum class Anchor { TopLeft, Center };
+enum class Anchor { TopLeft, CenterLeft, Center };
 
 struct TextLayout {
     std::vector<std::string> lines;
@@ -20,7 +20,7 @@ Vector2 center_from_top_left(Vector2 top_left, Vector2 size);
 
 void rectangle(Vector2 position, Vector2 size, Color color, Anchor anchor = Anchor::Center);
 
-void text(
+Vector2 text(
     const std::string& font_name,
     const char* text,
     Vector2 position,
@@ -29,7 +29,7 @@ void text(
     Anchor anchor = Anchor::Center
 );
 
-void text_outlined(
+Vector2 text_outlined(
     const std::string& font_name,
     const char* text,
     Vector2 position,

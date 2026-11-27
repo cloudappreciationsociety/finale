@@ -9,6 +9,7 @@ static constexpr float TEXT_SPACING = 0.05f;
 
 static std::unordered_map<ui::Anchor, Vector2> ANCHOR_MULTIPLIERS = {
     {ui::Anchor::TopLeft, {0.0f, 0.0f}},
+    {ui::Anchor::CenterLeft, {0.0f, -0.5f}},
     {ui::Anchor::Center, {-0.5f, -0.5f}}
 };
 
@@ -32,7 +33,7 @@ void rectangle(Vector2 position, Vector2 size, Color color, Anchor anchor) {
     );
 }
 
-void text(
+Vector2 text(
     const std::string& font_name,
     const char* text,
     Vector2 position,
@@ -52,9 +53,11 @@ void text(
         font_size * TEXT_SPACING,
         text_color
     );
+
+    return text_bounds;
 }
 
-void text_outlined(
+Vector2 text_outlined(
     const std::string& font_name,
     const char* text,
     Vector2 position,
@@ -67,8 +70,10 @@ void text_outlined(
     static constexpr int32_t DRAW_COUNT = 4;
     static constexpr int32_t SIGNS[DRAW_COUNT][2] = {{-1, -1}, {1, -1}, {-1, 1}, {1, 1}};
 
+    Vector2 bounds = {0.0f, 0.0f};
+
     for (int32_t i = 0; i < DRAW_COUNT; ++i) {
-        ui::text(
+        Vector2 draw_bounds = ui::text(
             font_name,
             text,
             {position.x + (SIGNS[i][0] * outline_width),
@@ -77,9 +82,14 @@ void text_outlined(
             outline_color,
             anchor
         );
+
+        bounds.x = std::max(bounds.x, draw_bounds.x);
+        bounds.y = std::max(bounds.y, draw_bounds.y);
     }
 
     ui::text(font_name, text, position, font_size, text_color, anchor);
+
+    return bounds;
 }
 
 // Greedy word wrap

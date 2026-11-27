@@ -31,7 +31,7 @@ void Actor::update(float delta_time) {
     }
 
     if (!this->is_alive()) {
-        this->m_status = Entity::Status::Inactive;
+        m_status = Entity::Status::Inactive;
         return;
     }
 

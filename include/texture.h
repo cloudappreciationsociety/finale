@@ -195,4 +195,8 @@ public:
     bool is_animating() const {
         return !m_current_animation.empty();
     }
+
+    Vector2 get_corner_top_right() const {
+        return {m_position.x + m_size.x * 0.5f, m_position.y - m_size.y * 0.5f};
+    }
 };

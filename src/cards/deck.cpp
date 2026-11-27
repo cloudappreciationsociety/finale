@@ -82,6 +82,10 @@ void Deck::reset() {
     m_draw_pile.clear();
     m_discard_pile.clear();
     m_hand.clear();
+
+    m_selected_card = nullptr;
+    m_hovering_card = nullptr;
+    m_aim_target = nullptr;
 }
 
 void Deck::set_cards(const std::vector<std::unique_ptr<Card>>& cards) {

@@ -36,6 +36,12 @@ public:
 
     void update(bool accepts_input);
     void render() const;
+
+    void reset_state() {
+        m_is_hovered = false;
+        m_was_clicked = false;
+        m_is_pressed = false;
+    }
 };
 
 } // namespace ui

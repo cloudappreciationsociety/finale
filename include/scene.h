@@ -13,9 +13,10 @@ protected:
 
 public:
     SceneId m_id = SceneId::None;
+    SceneId m_next_scene_id = SceneId::NoScene;
 
 public:
-    Scene() = default;
+    Scene(SceneId id);
     virtual ~Scene();
 
     Scene(const Scene&) = delete;

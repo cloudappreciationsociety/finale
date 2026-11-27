@@ -7,6 +7,13 @@
 
 namespace effects {
 
+class FadeIn: public Effect {
+public:
+    FadeIn(float duration = 1.0f);
+
+    void render() const override;
+};
+
 class Banner: public Effect {
 public:
     std::string m_text;

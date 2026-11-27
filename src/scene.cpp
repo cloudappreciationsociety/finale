@@ -2,8 +2,14 @@
 
 #include "asset_manager.h"
 
+Scene::Scene(SceneId id) : m_id(id) {}
+
 Scene::~Scene() {
     this->shutdown();
+}
+
+void Scene::initialize() {
+    m_next_scene_id = SceneId::NoScene;
 }
 
 void Scene::load_background(const std::string& texture) {
@@ -32,4 +38,6 @@ void Scene::shutdown() {
     for (auto e : m_entities) {
         e->mark_for_deletion();
     }
+
+    m_next_scene_id = SceneId::NoScene;
 }

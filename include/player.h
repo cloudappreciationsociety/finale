@@ -7,6 +7,8 @@ public:
     uint32_t m_mana = 0;
     uint32_t m_max_mana = 3;
 
+    uint32_t m_gold = 99;
+
 public:
     Player();
 
