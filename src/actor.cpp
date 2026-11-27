@@ -3,8 +3,27 @@
 #include <cmath>
 
 #include "audio.h"
+#include "effects/actor_effects.h"
+#include "effects/effect_player.h"
 #include "ui/icon.h"
 #include "ui/ui.h"
+
+void Actor::play_take_damage_effect(float damage) {
+    Vector2 text_origin = {m_position.x, m_position.y - m_size.y * 0.25f};
+
+    EffectPlayer::get().play(
+        new effects::TextIndicator(std::to_string(static_cast<int>(damage)), text_origin, RED)
+    );
+
+    EffectPlayer::get().play(new effects::Flash(this, RED));
+    EffectPlayer::get().play(new effects::Shake(this, damage));
+
+    if (damage > 15.0f) {
+        Audio::get().play_sound("heavy_damage");
+    } else {
+        Audio::get().play_sound("light_damage");
+    }
+}
 
 void Actor::update(float delta_time) {
     if (!this->should_update()) {
@@ -108,13 +127,8 @@ void Actor::take_damage(float damage) {
     }
 
     if (damage > 0.0f) {
-        if (damage > 15.0f) {
-            Audio::get().play_sound("heavy_damage");
-        } else {
-            Audio::get().play_sound("light_damage");
-        }
-
         m_health = std::max(0.0f, m_health - damage);
+        this->play_take_damage_effect(damage);
     }
 }
 

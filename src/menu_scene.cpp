@@ -33,6 +33,10 @@ void MainMenuScene::initialize() {
 
 void MainMenuScene::update(float) {
     m_play_button.update(true);
+    if (IsKeyDown(KeyboardKey::KEY_ENTER)) {
+        m_play_button.m_is_pressed = true;
+    }
+
     m_tutorial_button.update(true);
     m_quit_button.update(true);
 }

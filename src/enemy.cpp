@@ -1,10 +1,12 @@
 #include "enemy.h"
 
 #include "asset_manager.h"
+#include "effects/actor_effects.h"
+#include "effects/effect_player.h"
 #include "ui/icon.h"
 #include "ui/ui.h"
 
-static void render_intent(const Intent& intent, const Vector2& position, const Vector2& size) {
+void Intent::render(const Vector2& position, const Vector2& size) const {
     static std::unordered_map<Intent::Type, std::string> INTENT_ICONS = {
         {Intent::Type::None, "i_intent_none"},
         {Intent::Type::Attack, "i_intent_attack"},
@@ -14,18 +16,36 @@ static void render_intent(const Intent& intent, const Vector2& position, const V
     };
 
     ui::Icon icon;
-    icon.set_texture(INTENT_ICONS.at(intent.type))
+    icon.set_texture(INTENT_ICONS.at(type))
         .set_position({position.x, position.y - (size.y / 2.0f) - 25.0f})
         .set_size({50.0f, 50.0f});
 
     // Render attack value
-    if (intent.type == Intent::Type::Attack) {
+    if (type == Intent::Type::Attack) {
         icon.m_text_offset = {0.45f, 0.45f};
-        icon.m_text = TextFormat("%i", static_cast<int>(intent.value));
+        icon.m_text = TextFormat("%i", static_cast<int>(value));
         icon.m_font_size = 32;
     }
 
     icon.render();
+}
+
+static SequenceEffect*
+create_attack_effect(SequenceEffect* effect, Actor* attacker, std::function<void()> on_impact) {
+    static constexpr float MOVE_TO_SECONDS = 0.35f;
+    static constexpr float MOVE_BACK_SECONDS = 0.45f;
+
+    effect->m_blocks = true;
+
+    auto translate_to = new effects::Translate(attacker, constants::SCREEN_CENTER, MOVE_TO_SECONDS);
+    translate_to->m_easing_fn = easing::in_quad;
+
+    auto translate_back = new effects::Translate(attacker, attacker->m_position, MOVE_BACK_SECONDS);
+    translate_back->m_easing_fn = easing::out_quad;
+
+    effect->add(translate_to)->add(new CallbackEffect(std::move(on_impact)))->add(translate_back);
+
+    return effect;
 }
 
 Enemy* Enemy::from_type(Enemy::Type type) {
@@ -50,11 +70,13 @@ void Enemy::take_turn() {
 }
 
 void Enemy::perform_intent() {
+    SequenceEffect* turn_effect = new SequenceEffect;
+
     switch (m_intent.type) {
         case (Intent::Type::Attack): {
-            if (m_target != nullptr) {
+            create_attack_effect(turn_effect, this, [this]() {
                 m_target->take_damage(m_intent.value);
-            }
+            });
 
             break;
         }
@@ -67,6 +89,15 @@ void Enemy::perform_intent() {
         default:
             break;
     }
+
+    if (turn_effect->effect_count() == 0) {
+        turn_effect->add(new WaitEffect(0.35f));
+    }
+
+    turn_effect->m_blocks = true;
+    turn_effect->add(new CallbackEffect([this]() { this->choose_intent(); }));
+
+    EffectPlayer::get().enqueue(turn_effect);
 }
 
 void Enemy::render_ui() const {
@@ -76,7 +107,7 @@ void Enemy::render_ui() const {
 
     Actor::render_ui();
 
-    render_intent(m_intent, m_position, m_size);
+    m_intent.render(m_position, m_size);
 }
 
 // ============================================================================

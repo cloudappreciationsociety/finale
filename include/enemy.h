@@ -7,6 +7,8 @@ struct Intent {
 
     Type type = Type::None;
     float value = 0.0f;
+
+    void render(const Vector2& position, const Vector2& size) const;
 };
 
 class Enemy: public Actor {

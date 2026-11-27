@@ -4,6 +4,8 @@
 
 #include "asset_manager.h"
 #include "cards/card.h"
+#include "effects/effect_player.h"
+#include "effects/overlay_effects.h"
 #include "raymath.h"
 #include "ui/icon.h"
 #include "ui/ui.h"
@@ -55,10 +57,11 @@ CombatScene::CombatScene() {
 }
 
 void CombatScene::start_player_turn() {
-    m_deck.draw_cards();
-    m_player->on_start_of_turn();
-
-    m_deck.set_can_play_cards(true);
+    EffectPlayer::get().enqueue(new effects::Banner("Your Turn"));
+    EffectPlayer::get().enqueue(new CallbackEffect([this]() {
+        m_deck.draw_cards();
+        m_player->on_start_of_turn();
+    }));
 }
 
 void CombatScene::end_player_turn() {
@@ -69,42 +72,44 @@ void CombatScene::end_player_turn() {
 }
 
 void CombatScene::start_enemy_turn() {
-    for (Enemy* enemy : m_enemies) {
-        enemy->on_start_of_turn();
-    }
+    EffectPlayer::get().enqueue(new effects::Banner("Enemy turn"));
+    EffectPlayer::get().enqueue(new CallbackEffect([this]() {
+        for (Enemy* enemy : m_enemies) {
+            enemy->on_start_of_turn();
+        }
 
-    m_enemy_turn_index = 0;
-    m_enemy_turn_timer = 0.75f;
-}
+        for (Enemy* enemy : m_enemies) {
+            if (enemy->is_alive()) {
+                enemy->take_turn();
+            }
+        }
 
-void CombatScene::update_enemy_turn(float delta_time) {
-    if (m_turn_state != Turn::Enemy || m_is_turn_state_complete) {
-        return;
-    }
-
-    m_enemy_turn_timer -= delta_time;
-    if (m_enemy_turn_timer > 0.0f) {
-        return;
-    }
-
-    while (m_enemy_turn_index < m_enemies.size() && !m_enemies[m_enemy_turn_index]->is_alive()) {
-        ++m_enemy_turn_index;
-    }
-
-    if (m_enemy_turn_index >= m_enemies.size()) {
-        m_is_turn_state_complete = true;
-        return;
-    }
-
-    m_enemies[m_enemy_turn_index]->take_turn();
-
-    ++m_enemy_turn_index;
-    m_enemy_turn_timer = 0.75f;
+        EffectPlayer::get().enqueue(new CallbackEffect([this]() {
+            m_is_turn_state_complete = true;
+        }));
+    }));
 }
 
 void CombatScene::end_enemy_turn() {
     for (Enemy* enemy : m_enemies) {
         enemy->on_end_of_turn();
+    }
+}
+
+void CombatScene::change_turn_state() {
+    m_is_turn_state_complete = false;
+
+    if (m_turn_state == Turn::Player) {
+        this->end_player_turn();
+        m_turn_state = Turn::Enemy;
+        this->start_enemy_turn();
+    } else {
+        this->end_enemy_turn();
+
+        // Completed 1 turn cycle, so increment the turn number
+        ++m_turn_number;
+        m_turn_state = Turn::Player;
+        this->start_player_turn();
     }
 }
 
@@ -154,6 +159,20 @@ Enemy* CombatScene::get_enemy_target() const {
     return nullptr;
 }
 
+CombatScene::Status CombatScene::get_status() const {
+    if (!m_player->is_alive()) {
+        return CombatScene::Status::Lose;
+    }
+
+    for (auto enemy : m_enemies) {
+        if (enemy->is_alive()) {
+            return CombatScene::Status::Ongoing;
+        }
+    }
+
+    return CombatScene::Status::Win;
+}
+
 void CombatScene::initialize() {
     m_player->m_position = {constants::SCREEN_SIZE.x * 0.25f, constants::SCREEN_CENTER.y};
 
@@ -169,11 +188,14 @@ void CombatScene::initialize() {
 }
 
 void CombatScene::update(float delta_time) {
+    EffectPlayer::get().update(delta_time);
+    bool is_blocked = EffectPlayer::get().is_blocking();
+    bool is_holding_card = m_deck.is_holding_card();
+
     m_player->update(delta_time);
 
+    m_deck.set_can_play_cards(m_turn_state == Turn::Player && !is_blocked);
     m_deck.update(delta_time);
-
-    bool can_end_turn = m_deck.m_selected_card == nullptr;
 
     // Select the enemy target if we've selected a card that requires a target
     if (m_deck.is_aiming()) {
@@ -182,8 +204,8 @@ void CombatScene::update(float delta_time) {
 
     m_mana_indicator.m_text = TextFormat("%i/%i", m_player->m_mana, m_player->m_max_mana);
 
-    m_end_turn_button.m_is_enabled = (m_turn_state == Turn::Player);
-    m_end_turn_button.update(can_end_turn);
+    m_end_turn_button.m_is_enabled = (m_turn_state == Turn::Player) && !is_blocked;
+    m_end_turn_button.update(!is_holding_card);
     m_end_turn_button.m_text = (m_turn_state == Turn::Player) ? "End turn" : "Enemy turn";
 
     if (m_end_turn_button.m_was_clicked && m_turn_state == Turn::Player
@@ -195,23 +217,8 @@ void CombatScene::update(float delta_time) {
         enemy->update(delta_time);
     }
 
-    this->update_enemy_turn(delta_time);
-
     if (m_is_turn_state_complete) {
-        m_is_turn_state_complete = false;
-
-        if (m_turn_state == Turn::Player) {
-            this->end_player_turn();
-            m_turn_state = Turn::Enemy;
-            this->start_enemy_turn();
-        } else {
-            this->end_enemy_turn();
-
-            // Completed 1 turn cycle, so increment the turn number
-            ++m_turn_number;
-            m_turn_state = Turn::Player;
-            this->start_player_turn();
-        }
+        this->change_turn_state();
     }
 }
 
@@ -222,6 +229,21 @@ void CombatScene::render() const {
 
     for (Enemy* enemy : m_enemies) {
         enemy->render();
+    }
+
+    EffectPlayer::get().render(Effect::Layer::World);
+}
+
+void CombatScene::highlight_aim_target() const {
+    if (Actor* target = m_deck.m_aim_target) {
+        DrawRectangleLinesEx(
+            {target->m_position.x - target->m_size.x / 2.0f,
+             target->m_position.y - target->m_size.y / 2.0f,
+             target->m_size.x,
+             target->m_size.y},
+            4.0f,
+            RED
+        );
     }
 }
 
@@ -239,17 +261,7 @@ void CombatScene::render_ui() const {
         );
     }
 
-    // Highlight the aim target
-    if (Actor* target = m_deck.m_aim_target) {
-        DrawRectangleLinesEx(
-            {target->m_position.x - target->m_size.x / 2.0f,
-             target->m_position.y - target->m_size.y / 2.0f,
-             target->m_size.x,
-             target->m_size.y},
-            4.0f,
-            RED
-        );
-    }
+    this->highlight_aim_target();
 
     m_deck.render_ui();
 
@@ -261,10 +273,14 @@ void CombatScene::render_ui() const {
 
     m_deck.render_hand();
 
+    EffectPlayer::get().render(Effect::Layer::Overlay);
+
     return;
 }
 
 void CombatScene::shutdown() {
+    EffectPlayer::get().clear();
+
     m_player = nullptr;
 
     m_deck.reset();

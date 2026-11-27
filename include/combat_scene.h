@@ -26,6 +26,7 @@ struct Room {
 class CombatScene: public Scene {
 public:
     enum class Turn { Player, Enemy };
+    enum class Status { Win, Lose, Ongoing };
 
 private:
     ui::Icon m_mana_indicator;
@@ -52,8 +53,10 @@ private:
     void start_player_turn();
     void end_player_turn();
     void start_enemy_turn();
-    void update_enemy_turn(float delta_time);
     void end_enemy_turn();
+
+    void change_turn_state();
+    void highlight_aim_target() const;
 
 public:
     CombatScene();
@@ -61,6 +64,8 @@ public:
     void set_deck(const std::vector<std::unique_ptr<Card>>& cards);
     void load_room(const std::string& room_name);
     Enemy* get_enemy_target() const;
+
+    Status get_status() const;
 
     void initialize() override;
     void update(float delta_time) override;

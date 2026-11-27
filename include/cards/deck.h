@@ -58,4 +58,8 @@ public:
 
     void render_hand() const;
     void render_ui() const;
+
+    bool is_holding_card() {
+        return m_selected_card != nullptr;
+    }
 };

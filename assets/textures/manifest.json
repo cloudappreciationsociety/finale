@@ -35,6 +35,7 @@
 
     "ui_end_turn_btn": { "path": "ui/end-turn-btn.png" },
     "ui_generic_btn": { "path": "ui/generic-btn.png" },
+    "ui_tooltip": { "path": "ui/tooltip.png" },
 
     "i_card_pile": { "path": "icons/card-pile.png" },
     "i_fire": { "path": "icons/fire.png" },

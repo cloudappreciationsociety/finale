@@ -10,6 +10,9 @@ public:
 
     float m_defense = 0.0f;
 
+private:
+    void play_take_damage_effect(float damage);
+
 public:
     using Entity::Entity;
 
