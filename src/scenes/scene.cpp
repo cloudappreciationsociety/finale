@@ -1,4 +1,4 @@
-#include "scene.h"
+#include "scenes/scene.h"
 
 #include "asset_manager.h"
 

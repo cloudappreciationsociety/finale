@@ -33,6 +33,11 @@ void rectangle(Vector2 position, Vector2 size, Color color, Anchor anchor) {
     );
 }
 
+Vector2 text_size(const std::string& font_name, const char* text, int32_t font_size) {
+    Font font = AssetManager::get().get_font(font_name);
+    return measure_text(font, text, font_size);
+}
+
 Vector2 text(
     const std::string& font_name,
     const char* text,

@@ -14,6 +14,14 @@ void FadeIn::render() const {
     ui::rectangle(constants::SCREEN_CENTER, constants::SCREEN_SIZE, Fade(BLACK, 1.0f - alpha));
 }
 
+FadeOut::FadeOut(float duration) : Effect(duration, true, Layer::Overlay) {}
+
+void FadeOut::render() const {
+    float alpha = easing::out_quad(this->get_progress());
+
+    ui::rectangle(constants::SCREEN_CENTER, constants::SCREEN_SIZE, Fade(BLACK, alpha));
+}
+
 Banner::Banner(const std::string& text, float duration, bool blocks) :
     Effect(duration, blocks, Layer::Overlay),
     m_text(text) {}

@@ -31,6 +31,7 @@ public:
     Icon& set_texture(const std::string& texture_name);
     Icon& set_position(Vector2 center);
     Icon& set_size(Vector2 size);
+    Icon& set_text(const std::string& text);
 
     bool contains_point(Vector2 point) const;
 

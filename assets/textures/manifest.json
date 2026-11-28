@@ -4,6 +4,7 @@
     "bg_map": { "path": "bg/map.png" },
     "bg_victory": { "path": "bg/victory.png" },
     "bg_lose": { "path": "bg/lose.png" },
+    "bg_rest": { "path": "bg/rest.png" },
 
     "sorcerer": {
         "type": "sheet",
@@ -13,6 +14,17 @@
         "animations": {
             "idle": {
                 "fps": 4
+            }
+        }
+    },
+    "bomb": {
+        "type": "sheet",
+        "path": "bomb.png",
+        "dimensions": [4, 1],
+        "default_animation": "idle",
+        "animations": {
+            "idle": {
+                "fps": 8
             }
         }
     },
@@ -31,6 +43,36 @@
             }
         }
     },
+    "mushroom": {
+        "type": "sheet",
+        "default_animation": "idle",
+        "animations": {
+            "idle": {
+                "path": "mushroom/idle.png",
+                "dimensions": [7, 1]
+            },
+            "attack": {
+                "path": "mushroom/attack.png",
+                "dimensions": [10, 1],
+                "loop": false
+            }
+        }
+    },
+    "demon_head": {
+        "type": "sheet",
+        "default_animation": "idle",
+        "animations": {
+            "idle": {
+                "path": "demon_head/idle.png",
+                "dimensions": [4, 1]
+            },
+            "attack": {
+                "path": "demon_head/attack.png",
+                "dimensions": [8, 1],
+                "loop": false
+            }
+        }
+    },
 
     "card_bg": { "path": "card/bg.png" },
     "card_name": { "path": "card/name.png" },
@@ -38,7 +80,7 @@
 
     "ui_end_turn_btn": { "path": "ui/end-turn-btn.png" },
     "ui_generic_btn": { "path": "ui/generic-btn.png" },
-    "ui_tooltip": { "path": "ui/tooltip.png" },
+    "ui_generic_bg": { "path": "ui/generic-bg.png" },
 
     "i_card_pile": { "path": "icons/card-pile.png" },
     "i_fire": { "path": "icons/fire.png" },

@@ -12,6 +12,7 @@ public:
 
 private:
     void play_take_damage_effect(float damage);
+    void play_death_effect();
 
 public:
     using Entity::Entity;
@@ -21,6 +22,7 @@ public:
     virtual void render_ui() const;
 
     void gain_defense(float amount);
+    void heal(float amount);
     virtual void take_damage(float damage);
 
     virtual void on_start_of_turn();

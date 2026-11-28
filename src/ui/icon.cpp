@@ -39,6 +39,11 @@ Icon& Icon::set_size(Vector2 size) {
     return *this;
 }
 
+Icon& Icon::set_text(const std::string& text) {
+    m_text = text;
+    return *this;
+}
+
 bool Icon::contains_point(Vector2 point) const {
     return std::fabs(point.x - m_texture.m_position.x) <= m_texture.m_size.x / 2.0f
         && std::fabs(point.y - m_texture.m_position.y) <= m_texture.m_size.y / 2.0f;

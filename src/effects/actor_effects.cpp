@@ -83,7 +83,7 @@ void Translate::on_start() {
     m_original_position = m_actor->m_position;
 }
 
-void Translate::on_update(float delta_time) {
+void Translate::on_update(float) {
     float t = this->get_progress();
     if (m_easing_fn) {
         t = m_easing_fn(t);
@@ -106,6 +106,7 @@ Flash::Flash(Actor* actor, Color color, float duration) :
 
 void Flash::on_start() {
     m_original_color = m_actor->m_texture.m_tint;
+    m_actor->m_texture.m_tint = m_color;
 }
 
 void Flash::on_update(float) {
@@ -114,6 +115,28 @@ void Flash::on_update(float) {
 
 void Flash::on_finish() {
     m_actor->m_texture.m_tint = m_original_color;
+}
+
+// ============================================================================
+// Death
+// ============================================================================
+
+Death::Death(Actor* actor, bool blocks, float duration) :
+    Effect(duration, blocks, Layer::World),
+    m_actor(actor) {}
+
+void Death::on_start() {
+    m_original_alpha = m_actor->m_texture.m_tint.a;
+}
+
+void Death::on_update(float) {
+    m_actor->m_texture.m_tint.a =
+        static_cast<unsigned char>(static_cast<float>(255 * (1.0f - this->get_progress())));
+}
+
+void Death::on_finish() {
+    m_actor->m_status = Entity::Status::Inactive;
+    m_actor->m_texture.m_tint.a = m_original_alpha;
 }
 
 } // namespace effects

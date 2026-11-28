@@ -1,11 +1,18 @@
 #pragma once
 
 #include "player.h"
-#include "scene.h"
+#include "scenes/scene.h"
+#include "ui/base_elements.h"
 
 class RestScene: public Scene {
+private:
+    ui::Button* m_rest_button = nullptr;
+
 public:
     Player* m_player = nullptr;
+
+private:
+    float get_heal_amount() const;
 
 public:
     RestScene();

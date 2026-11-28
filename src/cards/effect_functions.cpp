@@ -1,6 +1,6 @@
 #include "audio.h"
 #include "cards/card.h"
-#include "combat_scene.h"
+#include "scenes/combat_scene.h"
 
 // Helpers
 static void deal_damage(Enemy* target, Card* card) {

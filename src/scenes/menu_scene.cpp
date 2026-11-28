@@ -1,4 +1,4 @@
-#include "menu_scene.h"
+#include "scenes/menu_scene.h"
 
 #include "audio.h"
 #include "constants.h"

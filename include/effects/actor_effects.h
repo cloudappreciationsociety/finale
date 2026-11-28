@@ -65,7 +65,22 @@ protected:
     void on_finish() override;
 
 public:
-    Flash(Actor* actor, Color color, float duration = 0.35f);
+    Flash(Actor* actor, Color color, float duration = 0.25f);
+};
+
+// Fades out the actor's texture
+class Death: public Effect {
+public:
+    Actor* m_actor;
+    unsigned char m_original_alpha;
+
+protected:
+    void on_start() override;
+    void on_update(float delta_time) override;
+    void on_finish() override;
+
+public:
+    Death(Actor* actor, bool blocks = false, float duration = 0.5f);
 };
 
 // Plays an animation on the actor

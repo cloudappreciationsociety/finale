@@ -1,6 +1,6 @@
 #pragma once
 
-#include "scene.h"
+#include "scenes/scene.h"
 #include "ui/icon.h"
 
 class MainMenuScene: public Scene {

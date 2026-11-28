@@ -7,7 +7,7 @@
 #include "common.h"
 #include "map.h"
 #include "player.h"
-#include "scene.h"
+#include "scenes/scene.h"
 #include "ui/topbar.h"
 
 class GameState {
@@ -28,11 +28,14 @@ public:
 private:
     void switch_scene();
 
+    SceneId get_next_scene_id() const {
+        return m_current_scene ? m_current_scene->m_next_scene_id : SceneId::NoScene;
+    }
+
 public:
     GameState();
 
     void reset();
-    void start_level();
 
     void update(float delta_time);
     void render();

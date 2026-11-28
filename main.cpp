@@ -13,8 +13,10 @@
 #include "audio.h"
 #include "cards/card.h"
 #include "constants.h"
+#include "effects/effect_player.h"
 #include "game_state.h"
 #include "shader_program.h"
+#include "ui/ui_manager.h"
 
 enum class AppStatus { RUNNING, TERMINATED };
 AppStatus g_app_status = AppStatus::RUNNING;
@@ -87,6 +89,8 @@ void update() {
 
         g_game_state->update(constants::FIXED_TIMESTEP);
 
+        ui::Manager::get().update(constants::FIXED_TIMESTEP);
+
         delta_time -= constants::FIXED_TIMESTEP;
     }
 
@@ -101,11 +105,14 @@ void render() {
 
     g_shader.begin();
     g_game_state->render();
+    EffectPlayer::get().render(Effect::Layer::World);
     g_shader.end();
 
     EndMode2D();
 
     g_game_state->render_ui();
+    ui::Manager::get().render();
+    EffectPlayer::get().render(Effect::Layer::Overlay);
 
     EndDrawing();
 }

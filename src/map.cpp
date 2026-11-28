@@ -27,23 +27,25 @@ static LevelType choose_type(
     static constexpr double MERCHANT_WEIGHT = 15.0;
     double weights[4] = {COMBAT_WEIGHT, ELITE_WEIGHT, REST_WEIGHT, MERCHANT_WEIGHT};
 
+    // Can't have consecutive rests and merchants
     const bool previous_was_no_combat =
         previous == LevelType::Rest || previous == LevelType::Merchant;
 
     // Too early for an elite
     static constexpr uint32_t MIN_ELITE_INDEX = 2;
-    static constexpr uint32_t MAX_ELITES = 1;
+    static constexpr uint32_t MAX_ELITES = 2;
     if (index < MIN_ELITE_INDEX || elite_count >= MAX_ELITES) {
         weights[1] = 0.0;
     }
 
-    // Can't have consecutive rests and merchants
-    static constexpr uint32_t MAX_RESTS = 1;
-    if (previous_was_no_combat || rest_count >= MAX_RESTS || index == Map::LEVEL_COUNT - 3) {
+    static constexpr uint32_t MIN_REST_INDEX = 3;
+    static constexpr uint32_t MAX_RESTS = 2;
+    if (previous_was_no_combat || rest_count >= MAX_RESTS || index == Map::LEVEL_COUNT - 3
+        || index < MIN_REST_INDEX) {
         weights[2] = 0.0;
     }
 
-    static constexpr uint32_t MAX_MERCHANTS = 1;
+    static constexpr uint32_t MAX_MERCHANTS = 2;
     if (previous_was_no_combat || merchant_count >= MAX_MERCHANTS) {
         weights[3] = 0.0;
     }
@@ -73,8 +75,8 @@ void Map::generate() {
     static constexpr float Y_MIN = 0.25f;
     static constexpr float Y_MAX = 0.75f;
 
-    static constexpr float SLOT_X_MULTIPLIER_MIN = 0.25f;
-    static constexpr float SLOT_X_MULTIPLIER_MAX = 0.75f;
+    static constexpr float SLOT_X_MULTIPLIER_MIN = 0.35f;
+    static constexpr float SLOT_X_MULTIPLIER_MAX = 0.65f;
 
     // The most y can change from one level to the next
     static constexpr float MAX_Y_STEP = 0.2f;

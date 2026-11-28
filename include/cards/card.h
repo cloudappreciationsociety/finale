@@ -27,6 +27,7 @@ public:
 
 public:
     static bool load_card_defs(const std::string& path);
+    static std::vector<std::string> pick_random_card_ids(size_t count);
 
     explicit Card(const std::string& id);
 

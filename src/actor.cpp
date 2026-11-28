@@ -15,7 +15,10 @@ void Actor::play_take_damage_effect(float damage) {
         new effects::TextIndicator(std::to_string(static_cast<int>(damage)), text_origin, RED)
     );
 
-    EffectPlayer::get().play(new effects::Flash(this, RED));
+    if (this->is_alive()) {
+        EffectPlayer::get().play(new effects::Flash(this, RED));
+    }
+
     EffectPlayer::get().play(new effects::Shake(this, damage));
 
     if (damage > 15.0f) {
@@ -25,13 +28,16 @@ void Actor::play_take_damage_effect(float damage) {
     }
 }
 
+void Actor::play_death_effect() {
+    EffectPlayer::get().play(new effects::Death(this));
+}
+
 void Actor::update(float delta_time) {
     if (!this->should_update()) {
         return;
     }
 
     if (!this->is_alive()) {
-        m_status = Entity::Status::Inactive;
         return;
     }
 
@@ -78,11 +84,12 @@ void Actor::render_ui() const {
     // Health info
     ui::text_outlined(
         "main",
-        TextFormat(
-            "%i/%i",
-            static_cast<int32_t>(std::ceil(m_health)),
-            static_cast<int32_t>(std::ceil(m_max_health))
-        ),
+        this->is_alive() ? TextFormat(
+                               "%i/%i",
+                               static_cast<int32_t>(std::ceil(m_health)),
+                               static_cast<int32_t>(std::ceil(m_max_health))
+                           )
+                         : "Dead",
         health_bar_center,
         24,
         WHITE,
@@ -111,7 +118,15 @@ void Actor::gain_defense(float amount) {
     m_defense += amount;
 }
 
+void Actor::heal(float amount) {
+    m_health = std::ceilf(std::min(m_max_health, m_health + amount));
+}
+
 void Actor::take_damage(float damage) {
+    if (!this->is_alive()) {
+        return;
+    }
+
     if (m_defense > 0.0f) {
         if (m_defense <= damage) {
             damage -= m_defense;
@@ -128,7 +143,12 @@ void Actor::take_damage(float damage) {
 
     if (damage > 0.0f) {
         m_health = std::max(0.0f, m_health - damage);
+
         this->play_take_damage_effect(damage);
+
+        if (!this->is_alive()) {
+            this->play_death_effect();
+        }
     }
 }
 

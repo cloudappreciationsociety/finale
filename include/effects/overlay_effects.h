@@ -14,6 +14,13 @@ public:
     void render() const override;
 };
 
+class FadeOut: public Effect {
+public:
+    FadeOut(float duration = 1.0f);
+
+    void render() const override;
+};
+
 class Banner: public Effect {
 public:
     std::string m_text;

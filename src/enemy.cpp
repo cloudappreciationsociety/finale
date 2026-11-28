@@ -107,7 +107,9 @@ void Enemy::render_ui() const {
 
     Actor::render_ui();
 
-    m_intent.render(m_position, m_size);
+    if (this->is_alive()) {
+        m_intent.render(m_position, m_size);
+    }
 }
 
 // ============================================================================

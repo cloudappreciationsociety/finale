@@ -8,7 +8,8 @@
 #include "common.h"
 #include "enemy.h"
 #include "player.h"
-#include "scene.h"
+#include "scenes/scene.h"
+#include "ui/base_elements.h"
 
 struct EnemySpawn {
     Enemy::Type type;
@@ -30,12 +31,17 @@ public:
 
 private:
     ui::Icon m_mana_indicator;
-    ui::Icon m_end_turn_button;
+    ui::Button* m_end_turn_button = nullptr;
+
+    bool m_is_combat_over = false; // True when the result has been decided
+    bool m_is_combat_finished = false; // True when all combat over effects have finished
+    bool m_is_outcome_handled = false;
+    Status m_result = Status::Ongoing;
 
 public:
     Player* m_player = nullptr;
 
-    const std::vector<std::unique_ptr<Card>>* m_starting_cards = nullptr;
+    std::vector<std::unique_ptr<Card>>* m_starting_cards = nullptr;
     Deck m_deck;
 
     uint32_t m_turn_number = 0;
@@ -43,9 +49,6 @@ public:
     bool m_is_turn_state_complete = false;
 
     std::vector<Enemy*> m_enemies;
-
-    size_t m_enemy_turn_index = 0;
-    float m_enemy_turn_timer = 0;
 
     CombatContext m_combat_context;
 
@@ -58,10 +61,13 @@ private:
     void change_turn_state();
     void highlight_aim_target() const;
 
+    void update_outcome(bool is_blocked);
+    void open_rewards();
+
 public:
     CombatScene();
 
-    void set_deck(const std::vector<std::unique_ptr<Card>>& cards);
+    void set_deck(std::vector<std::unique_ptr<Card>>& cards);
     void load_room(const std::string& room_name);
     Enemy* get_enemy_target() const;
 

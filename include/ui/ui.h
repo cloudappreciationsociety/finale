@@ -20,6 +20,8 @@ Vector2 center_from_top_left(Vector2 top_left, Vector2 size);
 
 void rectangle(Vector2 position, Vector2 size, Color color, Anchor anchor = Anchor::Center);
 
+Vector2 text_size(const std::string& font_name, const char* text, int32_t font_size);
+
 Vector2 text(
     const std::string& font_name,
     const char* text,

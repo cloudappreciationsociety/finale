@@ -24,7 +24,7 @@ struct Level {
 
 class Map {
 public:
-    static constexpr uint32_t LEVEL_COUNT = 10;
+    static constexpr uint32_t LEVEL_COUNT = 14;
 
 private:
     std::mt19937 m_random_gen;

@@ -11,18 +11,8 @@
 
 enum class TextureType { Single, Sheet };
 
-// Entites do not own but are rather assigned textures.
-// TextureAsset is responsible for loading and unloading raylib textures.
-//
-// An asset is backed by one or more PNGs ("sources"), so game code only ever
-// deals with one handle no matter how the art was packed on disk:
-//
-//   - a plain sprite             one source
-//   - a sprite sheet             one source, split into a grid of cells
-//   - several animations in one  one source, with a clip per animation
-//   - one PNG per animation      one source per clip
-//
-// A clip is a named, ordered list of cells to play from one of the sources.
+// Entites do not own but are rather assigned textures
+// TextureAsset is responsible for loading and unloading raylib textures
 class TextureAsset {
 public:
     static constexpr float DEFAULT_FPS = 14.0f;

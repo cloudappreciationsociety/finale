@@ -4,18 +4,20 @@
 #include <unordered_set>
 
 #include "asset_manager.h"
-#include "combat_scene.h"
-#include "map_scene.h"
-#include "menu_scene.h"
+#include "effects/effect_player.h"
+#include "scenes/combat_scene.h"
+#include "scenes/map_scene.h"
+#include "scenes/menu_scene.h"
+#include "scenes/rest_scene.h"
 
 static void generate_starter_deck(std::vector<std::unique_ptr<Card>>& deck) {
     deck.clear();
 
-    for (int32_t i = 0; i <= 5; ++i) {
+    for (int32_t i = 0; i <= 4; ++i) {
         deck.push_back(std::unique_ptr<Card>(new Card("fireball")));
     }
 
-    for (int32_t i = 0; i <= 5; ++i) {
+    for (int32_t i = 0; i <= 4; ++i) {
         deck.push_back(std::unique_ptr<Card>(new Card("ice_shield")));
     }
 }
@@ -26,6 +28,7 @@ GameState::GameState() : m_player(new Player), m_topbar(m_player.get()) {
     m_scenes.emplace(SceneId::Map, std::unique_ptr<Scene>(new MapScene));
     m_scenes.emplace(SceneId::Win, std::unique_ptr<Scene>(new WinScene));
     m_scenes.emplace(SceneId::Lose, std::unique_ptr<Scene>(new LoseScene));
+    m_scenes.emplace(SceneId::Rest, std::unique_ptr<Scene>(new RestScene));
 
     this->reset();
 
@@ -35,14 +38,14 @@ GameState::GameState() : m_player(new Player), m_topbar(m_player.get()) {
 }
 
 void GameState::reset() {
-    m_player->reset_health(10.0f);
+    m_player->reset_health(60.0f);
     m_map.generate();
 
     generate_starter_deck(m_deck);
 }
 
 void GameState::switch_scene() {
-    auto next_scene_id = m_current_scene->m_next_scene_id;
+    auto next_scene_id = this->get_next_scene_id();
 
     if (m_current_scene) {
         // Switching from the main menu -> reset
@@ -76,6 +79,14 @@ void GameState::switch_scene() {
             break;
         }
 
+        case (SceneId::Rest): {
+            RestScene* rest_scene = dynamic_cast<RestScene*>(m_scenes.at(SceneId::Rest).get());
+            rest_scene->m_player = m_player.get();
+
+            m_current_scene = rest_scene;
+            break;
+        }
+
         default: {
             m_current_scene = m_scenes.at(next_scene_id).get();
             break;
@@ -90,7 +101,13 @@ void GameState::update(float delta_time) {
         m_current_scene->update(delta_time);
     }
 
-    if (m_current_scene->m_next_scene_id != SceneId::NoScene) {
+    SceneId next_scene_id = this->get_next_scene_id();
+    if (next_scene_id != SceneId::NoScene) {
+        // We passed the level
+        if (next_scene_id == SceneId::Map && m_current_scene->m_id != SceneId::MainMenu) {
+            m_map.advance();
+        }
+
         this->switch_scene();
     }
 }
