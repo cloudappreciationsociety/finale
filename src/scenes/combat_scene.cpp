@@ -15,18 +15,52 @@
 #include "ui/ui_manager.h"
 
 // All possible combat encounters
-static const std::unordered_map<std::string, Room> rooms = []() {
+static const std::unordered_map<std::string, Room> normal_rooms = []() {
     std::unordered_map<std::string, Room> t;
 
-    t.emplace("single_skeleton", Room {"bg_cave", {{Enemy::Type::Skeleton, 50.0f, {0.75f, 0.5f}}}});
+    // t.emplace(
+    //     "single_skeleton",
+    //     Room {"bg_cave", {{Enemy::Type::Skeleton, 50.0f, {0.75f, 0.5f}, 0}}}
+    // );
+    // t.emplace(
+    //     "skeletons",
+    //     Room {
+    //         "bg_cave",
+    //         {{Enemy::Type::Skeleton, 12.0f, {0.6f, 0.45f}, 0},
+    //          {Enemy::Type::Skeleton, 13.0f, {0.85f, 0.5f}, 1},
+    //          {Enemy::Type::Skeleton, 17.0f, {0.725f, 0.6f}, 1}}
+    //     }
+    // );
     t.emplace(
-        "skeletons",
+        "skeleton_bombs",
         Room {
             "bg_cave",
-            {{Enemy::Type::Skeleton, 5.0f, {0.6f, 0.45f}},
-             {Enemy::Type::Skeleton, 5.0f, {0.85f, 0.5f}},
-             {Enemy::Type::Skeleton, 5.0f, {0.725f, 0.6f}}}
+            {{Enemy::Type::Skeleton, 15.0f, {0.6f, 0.45f}, 0},
+             {Enemy::Type::Bomb, 25.0f, {0.85f, 0.5f}, 0},
+             {Enemy::Type::Bomb, 15.0f, {0.725f, 0.6f}, 0}}
         }
+    );
+
+    return t;
+}();
+
+static const std::unordered_map<std::string, Room> elite_rooms = []() {
+    std::unordered_map<std::string, Room> t;
+
+    t.emplace(
+        "giant_skeleton",
+        Room {"bg_cave", {{Enemy::Type::GiantSkeleton, 87.0f, {0.75f, 0.5f}, 0}}}
+    );
+
+    return t;
+}();
+
+static const std::unordered_map<std::string, Room> boss_rooms = []() {
+    std::unordered_map<std::string, Room> t;
+
+    t.emplace(
+        "giant_skeleton",
+        Room {"bg_cave", {{Enemy::Type::GiantSkeleton, 50.0f, {0.75f, 0.5f}, 0}}}
     );
 
     return t;
@@ -41,6 +75,37 @@ static void draw_target_arrow(Vector2 origin, Vector2 target) {
     Vector2 points[] = {origin, c2, c3, target};
 
     DrawSplineBezierCubic(points, 4, 20.0f, RED);
+}
+
+std::string& CombatScene::get_random_room(RoomType type) {
+    const std::unordered_map<std::string, Room>* rooms = nullptr;
+
+    switch (type) {
+        case (RoomType::Normal): {
+            rooms = &normal_rooms;
+            break;
+        }
+        case (RoomType::Elite): {
+            rooms = &elite_rooms;
+            break;
+        }
+        case (RoomType::Boss): {
+            rooms = &boss_rooms;
+            break;
+        }
+        default:
+            break;
+    }
+
+    std::vector<std::string> room_ids;
+    for (const auto& entry : *rooms) {
+        room_ids.push_back(entry.first);
+    }
+
+    std::mt19937 gen((std::random_device {}()));
+    std::uniform_int_distribution<std::size_t> dist(0, room_ids.size() - 1);
+
+    return room_ids[dist(gen)];
 }
 
 CombatScene::CombatScene() : Scene(SceneId::Combat) {
@@ -70,7 +135,7 @@ void CombatScene::end_player_turn() {
 void CombatScene::start_enemy_turn() {
     m_turn_state = CombatScene::Turn::Enemy;
 
-    EffectPlayer::get().enqueue(new effects::Banner("Enemy turn"));
+    EffectPlayer::get().enqueue(new effects::Banner("Enemy Turn"));
     EffectPlayer::get().enqueue(new CallbackEffect([this]() {
         for (Enemy* enemy : m_enemies) {
             enemy->on_start_of_turn();
@@ -99,13 +164,26 @@ void CombatScene::change_turn_state() {
 
     if (m_turn_state == Turn::Player) {
         this->end_player_turn();
-        this->start_enemy_turn();
+
+        // If we were to die on our turn or the last enemy on their turn, we'd erroneously start
+        // the next turn, so we have to wrap this.
+        EffectPlayer::get().enqueue(new CallbackEffect([this]() {
+            if (!m_is_combat_over) {
+                this->start_enemy_turn();
+            }
+        }));
+
     } else {
         this->end_enemy_turn();
 
         // Completed 1 turn cycle, so increment the turn number
         ++m_turn_number;
-        this->start_player_turn();
+
+        EffectPlayer::get().enqueue(new CallbackEffect([this]() {
+            if (!m_is_combat_over) {
+                this->start_player_turn();
+            }
+        }));
     }
 }
 
@@ -165,7 +243,7 @@ void CombatScene::set_deck(std::vector<std::unique_ptr<Card>>& cards) {
 }
 
 void CombatScene::load_room(const std::string& room_name) {
-    const Room& room = rooms.at(room_name);
+    const Room& room = normal_rooms.at(room_name);
 
     this->load_background(room.bg_texture);
 
@@ -175,6 +253,10 @@ void CombatScene::load_room(const std::string& room_name) {
             spawn.position.x * constants::SCREEN_SIZE.x,
             spawn.position.y * constants::SCREEN_SIZE.y
         };
+
+        if (spawn.starting_action > 0) {
+            enemy->m_cycle_index = spawn.starting_action;
+        }
 
         if (spawn.health > 0.0f) {
             enemy->reset_health(spawn.health);
@@ -222,9 +304,12 @@ void CombatScene::initialize() {
     // Initialize combat context
     m_combat_context.player = m_player;
     m_combat_context.enemies = &m_enemies;
+    m_combat_context.deck = &m_deck;
 
+    m_player->m_combat_context = &m_combat_context;
     for (Enemy* enemy : m_enemies) {
         enemy->m_target = m_player;
+        enemy->m_combat_context = &m_combat_context;
     }
 
     m_is_combat_over = false;
@@ -232,7 +317,6 @@ void CombatScene::initialize() {
     m_is_outcome_handled = false;
     m_result = Status::Ongoing;
 
-    // End turn button
     m_end_turn_button =
         ui::Manager::get().add(ui::LayerId::Hud, new ui::Button("End turn", {200.0f, 150.0f}));
     m_end_turn_button->m_icon.set_texture("ui_end_turn_btn");
@@ -340,6 +424,7 @@ void CombatScene::shutdown() {
     ui::Manager::get().clear();
     m_end_turn_button = nullptr;
 
+    m_player->m_combat_context = nullptr;
     m_player = nullptr;
 
     m_deck.reset();

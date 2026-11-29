@@ -20,7 +20,7 @@
     "bomb": {
         "type": "sheet",
         "path": "bomb.png",
-        "dimensions": [4, 1],
+        "dimensions": [3, 1],
         "default_animation": "idle",
         "animations": {
             "idle": {
@@ -98,6 +98,7 @@
     "i_map_rest": { "path": "icons/map-rest.png" },
     "i_map_merchant": { "path": "icons/map-merchant.png" },
     "i_map_boss": { "path": "icons/map-boss.png" },
+    "i_exploding": { "path": "icons/exploding.png" },
 
     "ca_fireball": { "path": "card_art/fireball.png" },
     "ca_ice_shield": { "path": "card_art/ice-shield.png" },

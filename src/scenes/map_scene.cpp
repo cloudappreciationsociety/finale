@@ -48,6 +48,14 @@ void MapScene::initialize() {
                     m_next_scene_id = SceneId::Rest;
                     break;
                 }
+                case (LevelType::EliteCombat): {
+                    m_next_scene_id = SceneId::EliteCombat;
+                    break;
+                }
+                case (LevelType::Boss): {
+                    m_next_scene_id = SceneId::Boss;
+                    break;
+                }
                 default:
                     break;
             }

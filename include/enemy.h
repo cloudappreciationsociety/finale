@@ -1,32 +1,26 @@
 #pragma once
 
+#include <cstddef>
+#include <memory>
+#include <vector>
+
+#include "action.h"
 #include "actor.h"
-
-struct Intent {
-    enum class Type { None, Attack, Defend, Buff, Debuff };
-
-    Type type = Type::None;
-    float value = 0.0f;
-
-    void render(const Vector2& position, const Vector2& size) const;
-};
 
 class Enemy: public Actor {
 public:
-    enum class Type { None, Skeleton };
+    enum class Type { None, Skeleton, DemonHead, Mushroom, Bomb, GiantSkeleton };
 
 public:
     Actor* m_target = nullptr;
-    Intent m_intent;
-
-    uint32_t m_cycle_index = 0;
-    uint32_t m_cycle_size = 0;
+    std::vector<std::unique_ptr<Action>> m_actions;
+    size_t m_cycle_index = 0; // The action performed next
 
 protected:
-    void perform_intent();
-
-    void advance_cycle() {
-        m_cycle_index = (m_cycle_index + 1) % m_cycle_size;
+    template<typename T>
+    T* add_action(T* action) {
+        m_actions.push_back(std::unique_ptr<Action>(action));
+        return action;
     }
 
 public:
@@ -34,15 +28,23 @@ public:
 
     using Actor::Actor;
 
-    virtual void choose_intent() = 0; // Sets m_intent for the next turn
+    const Action* get_current_action() const;
+    Intent get_intent() const;
     virtual void take_turn();
-
     void render_ui() const override;
 };
 
 class Skeleton: public Enemy {
 public:
     Skeleton();
+};
 
-    void choose_intent() override;
+class GiantSkeleton: public Enemy {
+public:
+    GiantSkeleton();
+};
+
+class Bomb: public Enemy {
+public:
+    Bomb();
 };

@@ -38,6 +38,7 @@ public:
     void reset();
     void set_cards(const std::vector<std::unique_ptr<Card>>& cards);
 
+    void draw_cards(uint32_t count);
     void draw_cards();
     void queue_draw(uint32_t count);
     bool draw_card();

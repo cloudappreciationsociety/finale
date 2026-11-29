@@ -100,11 +100,15 @@ void Deck::set_cards(const std::vector<std::unique_ptr<Card>>& cards) {
     this->shuffle_cards(m_draw_pile);
 }
 
+void Deck::draw_cards(uint32_t count) {
+    // TODO: Apply draw modifiers
+    this->queue_draw(count);
+}
+
 void Deck::draw_cards() {
     static constexpr uint32_t BASE_DRAW_COUNT = 5;
 
-    uint32_t draw_count = BASE_DRAW_COUNT;
-    this->queue_draw(draw_count);
+    this->draw_cards(BASE_DRAW_COUNT);
 }
 
 void Deck::queue_draw(uint32_t count) {

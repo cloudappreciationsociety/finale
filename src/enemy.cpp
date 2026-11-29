@@ -1,52 +1,9 @@
 #include "enemy.h"
 
 #include "asset_manager.h"
-#include "effects/actor_effects.h"
 #include "effects/effect_player.h"
-#include "ui/icon.h"
-#include "ui/ui.h"
-
-void Intent::render(const Vector2& position, const Vector2& size) const {
-    static std::unordered_map<Intent::Type, std::string> INTENT_ICONS = {
-        {Intent::Type::None, "i_intent_none"},
-        {Intent::Type::Attack, "i_intent_attack"},
-        {Intent::Type::Defend, "i_intent_defend"},
-        {Intent::Type::Buff, "i_intent_buff"},
-        {Intent::Type::Debuff, "i_intent_debuff"},
-    };
-
-    ui::Icon icon;
-    icon.set_texture(INTENT_ICONS.at(type))
-        .set_position({position.x, position.y - (size.y / 2.0f) - 25.0f})
-        .set_size({50.0f, 50.0f});
-
-    // Render attack value
-    if (type == Intent::Type::Attack) {
-        icon.m_text_offset = {0.45f, 0.45f};
-        icon.m_text = TextFormat("%i", static_cast<int>(value));
-        icon.m_font_size = 32;
-    }
-
-    icon.render();
-}
-
-static SequenceEffect*
-create_attack_effect(SequenceEffect* effect, Actor* attacker, std::function<void()> on_impact) {
-    static constexpr float MOVE_TO_SECONDS = 0.35f;
-    static constexpr float MOVE_BACK_SECONDS = 0.45f;
-
-    effect->m_blocks = true;
-
-    auto translate_to = new effects::Translate(attacker, constants::SCREEN_CENTER, MOVE_TO_SECONDS);
-    translate_to->m_easing_fn = easing::in_quad;
-
-    auto translate_back = new effects::Translate(attacker, attacker->m_position, MOVE_BACK_SECONDS);
-    translate_back->m_easing_fn = easing::out_quad;
-
-    effect->add(translate_to)->add(new CallbackEffect(std::move(on_impact)))->add(translate_back);
-
-    return effect;
-}
+#include "raymath.h"
+#include "status_effect.h"
 
 Enemy* Enemy::from_type(Enemy::Type type) {
     Enemy* enemy = nullptr;
@@ -54,6 +11,15 @@ Enemy* Enemy::from_type(Enemy::Type type) {
     switch (type) {
         case (Enemy::Type::Skeleton): {
             enemy = new Skeleton;
+            break;
+        }
+        case (Enemy::Type::Bomb): {
+            enemy = new Bomb;
+            break;
+        }
+        case (Enemy::Type::GiantSkeleton): {
+            enemy = new GiantSkeleton;
+            break;
         }
 
         default:
@@ -63,41 +29,32 @@ Enemy* Enemy::from_type(Enemy::Type type) {
     return enemy;
 }
 
-void Enemy::take_turn() {
-    this->perform_intent();
-    this->choose_intent();
-    this->advance_cycle();
+const Action* Enemy::get_current_action() const {
+    if (m_actions.empty()) {
+        return nullptr;
+    }
+
+    return m_actions[m_cycle_index % m_actions.size()].get();
 }
 
-void Enemy::perform_intent() {
-    SequenceEffect* turn_effect = new SequenceEffect;
+Intent Enemy::get_intent() const {
+    const Action* action = this->get_current_action();
 
-    switch (m_intent.type) {
-        case (Intent::Type::Attack): {
-            create_attack_effect(turn_effect, this, [this]() {
-                m_target->take_damage(m_intent.value);
-            });
+    return action ? action->get_intent() : Intent();
+}
 
-            break;
-        }
-
-        case (Intent::Type::Defend): {
-            this->gain_defense(m_intent.value);
-            break;
-        }
-
-        default:
-            break;
+void Enemy::take_turn() {
+    const Action* action = this->get_current_action();
+    if (action == nullptr) {
+        return;
     }
 
-    if (turn_effect->effect_count() == 0) {
-        turn_effect->add(new WaitEffect(0.35f));
-    }
+    action->perform(this, m_target);
 
-    turn_effect->m_blocks = true;
-    turn_effect->add(new CallbackEffect([this]() { this->choose_intent(); }));
-
-    EffectPlayer::get().enqueue(turn_effect);
+    // Keep showing the previous intent until the action has fully resolved
+    EffectPlayer::get().enqueue(new CallbackEffect([this]() {
+        m_cycle_index = (m_cycle_index + 1) % m_actions.size();
+    }));
 }
 
 void Enemy::render_ui() const {
@@ -108,7 +65,7 @@ void Enemy::render_ui() const {
     Actor::render_ui();
 
     if (this->is_alive()) {
-        m_intent.render(m_position, m_size);
+        this->get_intent().render(m_position, m_size);
     }
 }
 
@@ -120,17 +77,30 @@ Skeleton::Skeleton() : Enemy(AssetManager::get().get_texture("skeleton")) {
     this->reset_health(50.0f);
 
     m_texture.m_is_flipped_x = true; // Face right
-    m_cycle_size = 2; // Two actions
 
-    this->choose_intent();
+    this->add_action(new AttackAction(6.0f));
+    this->add_action(new DefendAction(10.0f));
 }
 
-void Skeleton::choose_intent() {
-    if (m_cycle_index == 0) {
-        m_intent.type = Intent::Type::Attack;
-        m_intent.value = 6.0f;
-    } else if (m_cycle_index == 1) {
-        m_intent.type = Intent::Type::Defend;
-        m_intent.value = 10.0f;
-    }
+GiantSkeleton::GiantSkeleton() : Enemy(AssetManager::get().get_texture("skeleton")) {
+    this->reset_health(50.0f);
+
+    m_size = Vector2Scale(m_size, 1.5f);
+
+    m_texture.m_is_flipped_x = true; // Face right
+
+    this->add_action(new AttackAction(15.0f));
+    this->add_action(new AttackAction(20.0f));
+    this->add_action(new DefendAction(25.0f));
+}
+
+// ============================================================================
+// Bomb
+// ============================================================================
+
+Bomb::Bomb() : Enemy(AssetManager::get().get_texture("bomb")) {
+    this->reset_health(100.0f);
+
+    this->add_status_effect(new Exploding(2, 30.0f));
+    this->add_action(new DefendAction(5.0f));
 }

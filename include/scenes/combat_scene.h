@@ -15,7 +15,10 @@ struct EnemySpawn {
     Enemy::Type type;
     float health; // 0 means use default
     Vector2 position; // Fractions of screen size: (0, 0) top-left, (1, 1) bottom-right
+    size_t starting_action; // Index of the first action this performs
 };
+
+enum class RoomType { Normal, Elite, Boss };
 
 struct Room {
     std::string bg_texture;
@@ -28,6 +31,8 @@ class CombatScene: public Scene {
 public:
     enum class Turn { Player, Enemy };
     enum class Status { Win, Lose, Ongoing };
+
+    static std::string& get_random_room(RoomType type);
 
 private:
     ui::Icon m_mana_indicator;

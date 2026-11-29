@@ -31,6 +31,7 @@ std::unordered_map<std::string, CardEffectFunction> Card::effect_functions = {
         deal_damage(e, card);
     }},
     {"combustion", [](CombatContext* ctx, Card* card, Enemy*) {
+        Audio::get().play_sound("explosion");
         deal_damage_to_all(ctx, card);
     }}
 };

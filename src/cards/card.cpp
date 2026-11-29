@@ -3,6 +3,7 @@
 #include <fstream>
 #include <iostream>
 #include <random>
+#include <unordered_set>
 
 using json = nlohmann::json;
 
@@ -37,12 +38,18 @@ static CardDefinition build_card_def(const std::string& id, const json& data) {
 }
 
 std::vector<std::string> Card::pick_random_card_ids(size_t count) {
+    std::unordered_set<std::string> STARTER_CARDS = {"fireball", "ice_shield"};
+
     std::vector<std::string> ids;
     for (const auto& entry : Card::definitions) {
+        if (STARTER_CARDS.count(entry.first) > 0) {
+            continue;
+        }
+
         ids.push_back(entry.first);
     }
 
-    std::mt19937 gen((std::random_device()()));
+    std::mt19937 gen((std::random_device {}()));
     std::shuffle(ids.begin(), ids.end(), gen);
 
     if (ids.size() > count) {

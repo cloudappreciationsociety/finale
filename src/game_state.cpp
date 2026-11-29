@@ -57,10 +57,20 @@ void GameState::switch_scene() {
     }
 
     switch (next_scene_id) {
-        case (SceneId::Combat): {
+        case (SceneId::Combat):
+        case (SceneId::EliteCombat):
+        case (SceneId::Boss): {
             CombatScene* combat_scene =
                 dynamic_cast<CombatScene*>(m_scenes.at(SceneId::Combat).get());
-            combat_scene->load_room("skeletons"); // TODO: Randomize
+
+            RoomType room_type = RoomType::Normal;
+            if (next_scene_id == SceneId::EliteCombat) {
+                room_type = RoomType::Elite;
+            } else if (next_scene_id == SceneId::Boss) {
+                room_type = RoomType::Boss;
+            }
+
+            combat_scene->load_room(CombatScene::get_random_room(room_type));
             combat_scene->set_deck(m_deck);
             combat_scene->m_player = m_player.get();
 

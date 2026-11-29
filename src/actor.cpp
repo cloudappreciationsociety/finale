@@ -1,5 +1,6 @@
 #include "actor.h"
 
+#include <algorithm>
 #include <cmath>
 
 #include "audio.h"
@@ -61,22 +62,22 @@ void Actor::render() const {
 
 // TODO
 void Actor::render_ui() const {
-    float health_ratio = m_health / m_max_health;
+    const float health_ratio = m_health / m_max_health;
 
-    Vector2 health_bar_size = {250.0f, 25.0f};
+    static constexpr Vector2 HEALTH_BAR_SIZE = {250.0f, 25.0f};
     Vector2 health_bar_top_left = {
-        m_position.x - health_bar_size.x / 2.0f,
-        m_position.y + (m_size.y / 2.0f) + (health_bar_size.y / 2.0f)
+        m_position.x - HEALTH_BAR_SIZE.x / 2.0f,
+        m_position.y + (m_size.y / 2.0f) + (HEALTH_BAR_SIZE.y / 2.0f)
     };
-    Vector2 health_bar_center = ui::center_from_top_left(health_bar_top_left, health_bar_size);
+    Vector2 health_bar_center = ui::center_from_top_left(health_bar_top_left, HEALTH_BAR_SIZE);
 
     // Background
-    ui::rectangle(health_bar_top_left, health_bar_size, BLACK, ui::Anchor::TopLeft);
+    ui::rectangle(health_bar_top_left, HEALTH_BAR_SIZE, BLACK, ui::Anchor::TopLeft);
 
     // Overlay
     ui::rectangle(
         health_bar_top_left,
-        {health_ratio * health_bar_size.x, health_bar_size.y},
+        {health_ratio * HEALTH_BAR_SIZE.x, HEALTH_BAR_SIZE.y},
         (m_defense == 0.0f) ? RED : GRAY,
         ui::Anchor::TopLeft
     );
@@ -106,6 +107,32 @@ void Actor::render_ui() const {
         defense_icon.m_text = TextFormat("%i", static_cast<int32_t>(std::ceil(m_defense)));
         defense_icon.render();
     }
+
+    static constexpr float STATUS_ICON_SIZE = 50.0f;
+    static constexpr float STATUS_ICON_GAP = 5.0f;
+    static constexpr float STATUS_ROW_OFFSET = 25.0f;
+
+    for (size_t i = 0; i < m_status_effects.size(); ++i) {
+        const StatusEffect& effect = *m_status_effects[i];
+        const Rectangle bounds = {
+            health_bar_top_left.x + static_cast<float>(i) * (STATUS_ICON_SIZE + STATUS_ICON_GAP),
+            health_bar_top_left.y + HEALTH_BAR_SIZE.y + STATUS_ROW_OFFSET,
+            STATUS_ICON_SIZE,
+            STATUS_ICON_SIZE
+        };
+
+        ui::Icon icon;
+        icon.set_texture(effect.get_tooltip_data().texture)
+            .set_position({bounds.x + bounds.width * 0.5f, bounds.y + bounds.height * 0.5f})
+            .set_size({bounds.width, bounds.height});
+
+        icon.m_text = TextFormat("%i", effect.get_display_number());
+        icon.m_text_offset = {0.3f, 0.3f};
+        icon.m_font_size = 18;
+        icon.render();
+    }
+
+    if (this->is_hovering(GetMousePosition())) {}
 }
 
 void Actor::gain_defense(float amount) {
@@ -126,6 +153,8 @@ void Actor::take_damage(float damage) {
     if (!this->is_alive()) {
         return;
     }
+
+    damage = this->calculate_damage_taken(damage);
 
     if (m_defense > 0.0f) {
         if (m_defense <= damage) {
@@ -153,15 +182,105 @@ void Actor::take_damage(float damage) {
 }
 
 void Actor::on_start_of_turn() {
+    if (!this->is_alive()) {
+        return;
+    }
+
     // Remove defense
     m_defense = 0.0f;
 }
 
-void Actor::on_end_of_turn() {}
+void Actor::on_end_of_turn() {
+    if (!this->is_alive()) {
+        return;
+    }
+
+    SequenceEffect* sequence = new SequenceEffect;
+    sequence->m_blocks = true;
+
+    for (const auto& effect : m_status_effects) {
+        if (!this->is_alive()) {
+            break;
+        }
+
+        effect->on_end_of_turn(*this, *sequence);
+    }
+
+    for (const auto& effect : m_status_effects) {
+        effect->tick();
+    }
+
+    auto first_expired = std::stable_partition(
+        m_status_effects.begin(),
+        m_status_effects.end(),
+        [](const std::unique_ptr<StatusEffect>& effect) { return !effect->is_expired(); }
+    );
+
+    std::vector<std::unique_ptr<StatusEffect>> expired;
+    for (auto it = first_expired; it != m_status_effects.end(); ++it) {
+        expired.push_back(std::move(*it));
+    }
+    m_status_effects.erase(first_expired, m_status_effects.end());
+
+    for (const auto& effect : expired) {
+        if (!this->is_alive()) {
+            break;
+        }
+
+        effect->on_expired(*this, *sequence);
+    }
+
+    if (sequence->effect_count() > 0) {
+        EffectPlayer::get().enqueue(sequence);
+    } else {
+        delete sequence;
+    }
+}
 
 bool Actor::is_hovering(Vector2 point) const {
     return (
         std::fabs(point.x - m_position.x) <= m_size.x / 2.0f
         && std::fabs(point.y - m_position.y) <= m_size.y / 2.0f
     );
+}
+
+float Actor::calculate_damage_dealt(float base) const {
+    float damage = base;
+
+    if (auto strength = dynamic_cast<Strength*>(this->get_status_effect("strength"))) {
+        damage = strength->modify_damage_dealt(damage);
+    }
+
+    return damage;
+}
+
+float Actor::calculate_damage_taken(float base) const {
+    float damage = base;
+
+    if (auto vuln = dynamic_cast<Vulnerable*>(this->get_status_effect("vulnerable"))) {
+        damage = vuln->modify_damage_taken(damage);
+    }
+
+    return damage;
+}
+
+void Actor::add_status_effect(StatusEffect* effect) {
+    std::unique_ptr<StatusEffect> owned(effect);
+
+    if (StatusEffect* existing = this->get_status_effect(effect->m_type)) {
+        existing->stack(*effect);
+        return;
+    }
+
+    m_status_effects.push_back(std::move(owned));
+}
+
+StatusEffect* Actor::get_status_effect(const std::string& type) const {
+    for (const auto& effect : m_status_effects) {
+        if (effect->m_type == type) {
+            return effect.get();
+        }
+    }
+
+    return nullptr;
 }

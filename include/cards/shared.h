@@ -26,9 +26,12 @@ struct CardDefinition {
     nlohmann::json properties;
 };
 
+class Deck;
+
 struct CombatContext {
     Player* player;
     std::vector<Enemy*>* enemies;
+    Deck* deck;
 };
 
 class Card;
