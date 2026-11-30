@@ -41,6 +41,7 @@ class Button: public Element {
 public:
     ui::Icon m_icon;
     std::function<void()> m_on_click;
+    std::function<void()> m_on_hover;
 
 public:
     Button(Vector2 size);

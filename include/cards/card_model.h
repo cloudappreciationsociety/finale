@@ -18,11 +18,13 @@ private:
     ui::Icon m_cost_icon;
 
     int32_t m_name_font_size = 0;
-    ui::TextLayout m_description_layout;
+
+    mutable ui::TextLayout m_description_layout;
 
 public:
     const CardDefinition* m_def = nullptr;
     int32_t m_z_index = 0;
+    std::string m_description_formatted;
 
 public:
     static bool pose_contains_point(Vector2 position, float degrees, float scale, Vector2 point);

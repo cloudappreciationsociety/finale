@@ -1,6 +1,7 @@
 #pragma once
 
 #include "actor.h"
+#include "relic.h"
 
 class Player: public Actor {
 public:
@@ -8,6 +9,8 @@ public:
     uint32_t m_max_mana = 3;
 
     uint32_t m_gold = 99;
+
+    std::vector<std::unique_ptr<Relic>> m_relics;
 
 public:
     Player();
@@ -18,4 +21,7 @@ public:
 
     void on_start_of_turn() override;
     void on_end_of_turn() override;
+
+    void add_relic(Relic* relic);
+    bool has_relic(const std::string& id) const;
 };

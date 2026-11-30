@@ -27,6 +27,11 @@ Enemy* Enemy::from_type(Enemy::Type type) {
         }
         case (Enemy::Type::BossSkeleton): {
             enemy = new BossSkeleton;
+            break;
+        }
+        case (Enemy::Type::Mushroom): {
+            enemy = new Mushroom;
+            break;
         }
 
         default:
@@ -140,8 +145,8 @@ GiantSkeleton::GiantSkeleton() : Enemy(AssetManager::get().get_texture("skeleton
     m_texture.m_is_flipped_x = true; // Face right
 
     this->add_action(new VulnAction(2, 3.0f));
+    this->add_action(new AttackAction(10.0f));
     this->add_action(new AttackAction(15.0f));
-    this->add_action(new AttackAction(20.0f));
     this->add_action(new DefendAction(25.0f));
     this->add_action(new MultiAttackAction(5.0f, 3));
 }
@@ -154,7 +159,7 @@ BossSkeleton::BossSkeleton() : Enemy(AssetManager::get().get_texture("skeleton")
 
     m_texture.m_is_flipped_x = true;
 
-    this->add_action(new StrengthAction(3.0f));
+    this->add_action(new StrengthAction(2.0f));
     this->add_action(new MultiAttackAction(4.0f, 3));
     this->add_action(new VulnAction(4, 5.0f));
     this->add_action(new AttackAction(15.0f));
@@ -168,4 +173,14 @@ BossSkeleton::BossSkeleton() : Enemy(AssetManager::get().get_texture("skeleton")
 Bomb::Bomb() : Enemy(AssetManager::get().get_texture("bomb")) {
     this->add_status_effect(new Exploding(3, 30.0f));
     this->add_action(new DefendAction(5.0f));
+}
+
+// ============================================================================
+// Mushroom
+// ============================================================================
+
+Mushroom::Mushroom() : Enemy(AssetManager::get().get_texture("mushroom")) {
+    this->add_action(new WeakAction(3, 5.0f));
+    this->add_action(new VulnAction(2, 6.0f));
+    this->add_action(new StrengthAction(2, 10.0f));
 }

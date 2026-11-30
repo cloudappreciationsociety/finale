@@ -221,8 +221,25 @@ void Actor::on_start_of_turn() {
         return;
     }
 
+    SequenceEffect* sequence = new SequenceEffect;
+    sequence->m_blocks = true;
+
+    for (const auto& effect : m_status_effects) {
+        if (!this->is_alive()) {
+            break;
+        }
+
+        effect->on_start_of_turn(*sequence);
+    }
+
     // Remove defense
     m_defense = 0.0f;
+
+    if (sequence->effect_count() > 0) {
+        EffectPlayer::get().enqueue(sequence);
+    } else {
+        delete sequence;
+    }
 }
 
 void Actor::on_end_of_turn() {
@@ -238,7 +255,7 @@ void Actor::on_end_of_turn() {
             break;
         }
 
-        effect->on_end_of_turn(*this, *sequence);
+        effect->on_end_of_turn(*sequence);
     }
 
     for (const auto& effect : m_status_effects) {
@@ -262,7 +279,7 @@ void Actor::on_end_of_turn() {
             break;
         }
 
-        effect->on_expired(*this, *sequence);
+        effect->on_expired(*sequence);
     }
 
     if (sequence->effect_count() > 0) {
@@ -286,6 +303,10 @@ float Actor::calculate_damage_dealt(float base) const {
         damage = strength->modify_damage_dealt(damage);
     }
 
+    if (auto weak = dynamic_cast<Weak*>(this->get_status_effect("weak"))) {
+        damage = weak->modify_damage_dealt(damage);
+    }
+
     return damage;
 }
 
@@ -306,6 +327,8 @@ void Actor::add_status_effect(StatusEffect* effect) {
         existing->stack(*effect);
         return;
     }
+
+    effect->m_owner = this;
 
     m_status_effects.push_back(std::move(owned));
 }

@@ -45,7 +45,7 @@ void Intent::render(const Vector2& position, const Vector2& size) const {
         .set_size({50.0f, 50.0f});
 
     // Render attack value
-    if (type == Intent::Type::Attack) {
+    if (!value.empty()) {
         icon.m_text_offset = {0.45f, 0.45f};
         icon.m_text = value;
         icon.m_font_size = 32;
@@ -208,7 +208,6 @@ void MultiAttackAction::build(SequenceEffect* sequence, Actor* owner, Actor* tar
 Intent DefendAction::get_intent(const Actor*, const Actor*) const {
     Intent intent;
     intent.type = Intent::Type::Defend;
-    intent.value = TextFormat("%i", static_cast<int32_t>(m_defense));
     return intent;
 }
 
@@ -262,11 +261,17 @@ void StrengthAction::build(SequenceEffect* sequence, Actor* owner, Actor* target
 Intent VulnAction::get_intent(const Actor* owner, const Actor* target) const {
     Intent intent;
     intent.type = Intent::Type::Debuff;
+    intent.value =
+        (m_damage > 0.0f) ? TextFormat("%i", get_actual_damage(owner, target, m_damage)) : "";
     return intent;
 }
 
 std::string VulnAction::get_description(const Actor* owner, const Actor* target) const {
-    return "This enemy will apply a debuff";
+    return (m_damage > 0.0f) ? TextFormat(
+                                   "This enemy will apply a debuff and attack you for %i damage",
+                                   get_actual_damage(owner, target, m_damage)
+                               )
+                             : "This enemy will apply a debuff";
 }
 
 void VulnAction::build(SequenceEffect* sequence, Actor* owner, Actor* target) const {
@@ -289,6 +294,49 @@ void VulnAction::build(SequenceEffect* sequence, Actor* owner, Actor* target) co
         sequence->add(new CallbackEffect([=]() {
             target->add_status_effect(new Vulnerable(turns));
         }));
+    }
+
+    sequence->add(new WaitEffect(0.25f));
+}
+
+// ============================================================================
+// WeakAction
+// ============================================================================
+
+Intent WeakAction::get_intent(const Actor* owner, const Actor* target) const {
+    Intent intent;
+    intent.type = Intent::Type::Debuff;
+    intent.value =
+        (m_damage > 0.0f) ? TextFormat("%i", get_actual_damage(owner, target, m_damage)) : "";
+    return intent;
+}
+
+std::string WeakAction::get_description(const Actor* owner, const Actor* target) const {
+    return (m_damage > 0.0f) ? TextFormat(
+                                   "This enemy will apply a debuff and attack you for %i damage",
+                                   get_actual_damage(owner, target, m_damage)
+                               )
+                             : "This enemy will apply a debuff";
+}
+
+void WeakAction::build(SequenceEffect* sequence, Actor* owner, Actor* target) const {
+    const uint32_t turns = m_turns;
+    const float damage = m_damage;
+
+    if (damage > 0.0f) {
+        build_attack(
+            sequence,
+            owner,
+            target,
+            [=](SequenceEffect* sequence, Actor* owner, Actor* target) {
+                sequence->add(new CallbackEffect([=]() {
+                    target->take_damage(owner->calculate_damage_dealt(damage));
+                    target->add_status_effect(new Weak(turns));
+                }));
+            }
+        );
+    } else {
+        sequence->add(new CallbackEffect([=]() { target->add_status_effect(new Weak(turns)); }));
     }
 
     sequence->add(new WaitEffect(0.25f));

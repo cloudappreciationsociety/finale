@@ -3,20 +3,20 @@
         "cost": 1,
         "display_name": "Fireball",
         "art": "ca_fireball",
-        "description": "Deal ${damage} damage",
+        "description": "Deal ${damage} damage.",
         "type": "attack",
         "element": "fire",
         "target_type": "single",
 
         "properties": {
-            "damage": 60
+            "damage": 6
         }
     },
     "ice_shield": {
         "cost": 1,
         "display_name": "Ice Shield",
         "art": "ca_ice_shield",
-        "description": "Gain ${defense} defense",
+        "description": "Gain ${defense} defense.",
         "type": "skill",
         "element": "ice",
 
@@ -28,7 +28,7 @@
         "cost": 2,
         "display_name": "Pyroblast",
         "art": "ca_pyroblast",
-        "description": "Deal ${damage} damage",
+        "description": "Deal ${damage} damage.",
         "type": "attack",
         "element": "fire",
         "target_type": "single",
@@ -41,7 +41,7 @@
         "cost": 1,
         "display_name": "Combustion",
         "art": "ca_combustion",
-        "description": "Deal ${damage} damage to all enemies",
+        "description": "Deal ${damage} damage to all enemies.",
         "type": "attack",
         "element": "fire",
 
@@ -53,24 +53,86 @@
         "cost": 1,
         "display_name": "Wall of Fire",
         "art": "ca_wall_of_fire",
-        "description": "Deal ${damage} damage to all enemies",
+        "description": "At the end of your turn, deal ${damage} to all enemies\n(affected by strength).",
         "type": "attack",
         "element": "fire",
 
         "properties": {
-            "damage": 5
+            "damage": 2
         }
     },
     "inflame": {
         "cost": 1,
         "display_name": "Inflame",
         "art": "ca_self_immolate",
-        "description": "Gain 2 strength",
+        "description": "Gain ${strength} strength.",
         "type": "power",
         "element": "fire",
 
         "properties": {
             "strength": 2
+        }
+    },
+    "demon_mask": {
+        "cost": 3,
+        "display_name": "Demon Mask",
+        "art": "ca_demon_mask",
+        "description": "At the start of your turn, gain ${strength} strength",
+        "type": "power",
+        "element": "fire",
+
+        "properties": {
+            "strength": 2
+        }
+    },
+    "pocket_icecubes": {
+        "cost": 0,
+        "display_name": "Pocket Icecubes",
+        "art": "ca_pocket_icecubes",
+        "description": "Deal ${damage} damage.\nApply ${weak} weak.",
+        "type": "attack",
+        "element": "ice",
+        "target_type": "single",
+
+        "properties": {
+            "damage": 4,
+            "weak": 1
+        }
+    },
+    "pocket_sand": {
+        "cost": 1,
+        "display_name": "Pocket Sand",
+        "art": "ca_pocket_sand",
+        "description": "Apply ${vulnerable} vulnerable. Draw ${draw} cards.",
+        "type": "attack",
+        "element": "fire",
+        "target_type": "single",
+
+        "properties": {
+            "vulnerable": 2,
+            "draw": 2
+        }
+    },
+    "protein_bar": {
+        "cost": 1,
+        "display_name": "Protein Bar",
+        "art": "ca_protein_bar",
+        "description": "Double your strength.",
+        "type": "skill",
+        "element": "fire"
+    },
+    "mini_fireball": {
+        "cost": 1,
+        "display_name": "Mini Fireball",
+        "art": "ca_mini_fireball",
+        "description": "Deal ${damage} damage.\nDraw ${draw} card.",
+        "type": "attack",
+        "element": "fire",
+        "target_type": "single",
+
+        "properties": {
+            "damage": 6,
+            "draw": 1
         }
     }
 }

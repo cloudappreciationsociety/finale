@@ -72,3 +72,8 @@ class Bomb: public Enemy {
 public:
     Bomb();
 };
+
+class Mushroom: public Enemy {
+public:
+    Mushroom();
+};

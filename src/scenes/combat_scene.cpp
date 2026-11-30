@@ -40,6 +40,14 @@ static const std::unordered_map<std::string, Room> normal_rooms = []() {
              {Enemy::Type::Bomb, 15.0f, {0.725f, 0.6f}, 0}}
         }
     );
+    t.emplace(
+        "mushrooms",
+        Room {
+            "bg_cave",
+            {{Enemy::Type::Mushroom, 20.0f, {0.6f, 0.45f}, 0},
+             {Enemy::Type::Mushroom, 23.0f, {0.85f, 0.5f}, 1}}
+        }
+    );
 
     return t;
 }();
@@ -196,6 +204,7 @@ void CombatScene::update_outcome(bool is_blocked) {
 
         m_is_combat_over = true;
         m_result = status;
+        m_deck.discard_hand();
 
         EffectPlayer::get().enqueue(new WaitEffect(1.0f));
         EffectPlayer::get().enqueue(new CallbackEffect([this]() { m_is_combat_finished = true; }));
@@ -222,8 +231,11 @@ void CombatScene::open_rewards() {
 
     config.gold = 25.0f;
     if (m_room_type == RoomType::Elite) {
-        config.gold *= 5;
+        config.gold *= 4;
+        config.relic_count = 1;
     }
+
+    config.player = m_player;
 
     config.on_gold = [this](uint32_t gold) {
         Audio::get().play_sound("gain_gold");
@@ -231,6 +243,9 @@ void CombatScene::open_rewards() {
     };
     config.on_card_chosen = [this](const std::string& card_id) {
         m_starting_cards->push_back(std::unique_ptr<Card>(new Card(card_id)));
+    };
+    config.on_relic = [this](const std::string& relic_id) {
+        m_player->add_relic(Relic::create(relic_id));
     };
     config.on_proceed = [this]() { m_next_scene_id = SceneId::Map; };
 
@@ -337,18 +352,28 @@ void CombatScene::initialize() {
     };
 
     EffectPlayer::get().enqueue(new effects::FadeIn(2.0f));
-    EffectPlayer::get().enqueue(new CallbackEffect([this]() { this->start_player_turn(); }));
+    EffectPlayer::get().enqueue(new CallbackEffect([this]() {
+        this->start_player_turn();
+
+        EffectPlayer::get().enqueue(new CallbackEffect([this]() {
+            for (auto& relic : m_player->m_relics) {
+                relic->on_combat_start(m_combat_context);
+            }
+        }));
+    }));
 }
 
 void CombatScene::update(float delta_time) {
     EffectPlayer::get().update(delta_time);
-    bool is_blocked = EffectPlayer::get().is_blocking();
+    const bool is_blocked = EffectPlayer::get().is_blocking();
+    const bool is_ui_blocked = ui::Manager::get().is_input_blocked(ui::LayerId::Hud);
+    const bool can_act = (m_turn_state == Turn::Player) && !is_blocked && !m_is_combat_over;
 
     this->update_outcome(is_blocked);
 
     m_player->update(delta_time);
 
-    m_deck.set_can_play_cards(m_turn_state == Turn::Player && !is_blocked);
+    m_deck.set_can_play_cards(can_act && !is_ui_blocked);
     m_deck.update(delta_time);
 
     // Select the enemy target if we've selected a card that requires a target
@@ -359,8 +384,7 @@ void CombatScene::update(float delta_time) {
     m_mana_indicator.update(true);
     m_mana_indicator.m_text = TextFormat("%i/%i", m_player->m_mana, m_player->m_max_mana);
 
-    m_end_turn_button->m_icon.m_is_enabled =
-        (m_turn_state == Turn::Player) && !is_blocked && !m_deck.is_holding_card();
+    m_end_turn_button->m_icon.m_is_enabled = can_act && !m_deck.is_holding_card();
     m_end_turn_button->m_icon.set_text((m_turn_state == Turn::Player) ? "End turn" : "Enemy turn");
 
     for (Enemy* enemy : m_enemies) {

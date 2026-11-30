@@ -3,6 +3,22 @@
 #include "asset_manager.h"
 #include "rlgl.h"
 
+static std::string card_type_to_string(CardType type) {
+    switch (type) {
+        case (CardType::Attack): {
+            return "Attack";
+        }
+        case (CardType::Power): {
+            return "Power";
+        }
+        case (CardType::Skill): {
+            return "Skill";
+        }
+        default:
+            return "";
+    }
+}
+
 bool CardModel::pose_contains_point(Vector2 position, float degrees, float scale, Vector2 point) {
     float radians = -degrees * DEG2RAD;
     float cosine = std::cos(radians);
@@ -55,16 +71,7 @@ CardModel::CardModel(const CardDefinition* def) :
     m_cost_icon.m_font_size = 30;
 
     m_name_font_size =
-        ui::fit_font_size("main", def->display_name, CardModel::BASE_WIDTH * 0.8f, 24);
-
-    m_description_layout = ui::fit_text(
-        "main",
-        def->description,
-        {CardModel::BASE_WIDTH * 0.8f, CardModel::BASE_HEIGHT * 0.5f},
-        18,
-        12,
-        CardModel::DESCRIPTION_LINE_SPACING
-    );
+        ui::fit_font_size("main", def->display_name, CardModel::BASE_WIDTH * 0.75f, 24);
 }
 
 bool CardModel::contains_point(Vector2 point) const {
@@ -98,6 +105,26 @@ void CardModel::render() const {
         2.0f,
         BLACK,
         ui::Anchor::Center
+    );
+
+    ui::text_outlined(
+        "main",
+        card_type_to_string(m_def->type).c_str(),
+        {0.0f, CardModel::BASE_HEIGHT * 0.02f},
+        18,
+        WHITE,
+        2.0f,
+        BLACK,
+        ui::Anchor::Center
+    );
+
+    m_description_layout = ui::fit_text(
+        "main",
+        m_description_formatted,
+        {CardModel::BASE_WIDTH * 0.8f, CardModel::BASE_HEIGHT * 0.5f},
+        18,
+        12,
+        CardModel::DESCRIPTION_LINE_SPACING
     );
 
     ui::text_block(

@@ -8,6 +8,7 @@
 #include "cards/card.h"
 #include "constants.h"
 #include "ui/base_elements.h"
+#include "ui/tooltip.h"
 #include "ui/ui_manager.h"
 
 namespace ui {
@@ -16,7 +17,7 @@ namespace ui {
 class CardChoicePopup: public Element {
 private:
     std::vector<std::string> m_card_ids;
-    std::function<void(const std::string&)> m_on_chosen;
+    std::function<void(const std::string&)> m_on_card_chosen;
     std::vector<std::unique_ptr<Card>> m_cards;
     TextLabel m_title;
     Button m_skip;
@@ -24,10 +25,10 @@ private:
 public:
     CardChoicePopup(
         const std::vector<std::string>& card_ids,
-        const std::function<void(const std::string&)>& on_chosen
+        const std::function<void(const std::string&)>& on_card_chosen
     ) :
         m_card_ids(card_ids),
-        m_on_chosen(on_chosen),
+        m_on_card_chosen(on_card_chosen),
         m_title("Choose a card", 56),
         m_skip("Skip", {250.0f, 100.0f}) {
         for (const std::string& id : card_ids) {
@@ -78,8 +79,8 @@ public:
             const std::string chosen = m_card_ids[hovered_index];
             this->mark_for_deletion();
 
-            if (m_on_chosen) {
-                m_on_chosen(chosen);
+            if (m_on_card_chosen) {
+                m_on_card_chosen(chosen);
             }
         }
 
@@ -158,6 +159,35 @@ void open_rewards_screen(const RewardsConfig& config) {
                         card_button->mark_for_deletion();
                     })
                 );
+            };
+        }
+    }
+
+    // Relics
+    if (config.relic_count > 0 && config.player != nullptr) {
+        std::vector<std::string> owned_relics;
+        for (const auto& relic : config.player->m_relics) {
+            owned_relics.push_back(relic->m_id);
+        }
+
+        const std::vector<std::string> reward_ids =
+            Relic::get_random_relics(config.relic_count, owned_relics);
+
+        for (const std::string& relic_id : reward_ids) {
+            std::unique_ptr<Relic> preview(Relic::create(relic_id));
+
+            Button* relic_button = list->add(new Button(
+                TextFormat("Relic: %s", preview->m_display_name.c_str()),
+                {500.0f, 75.0f}
+            ));
+
+            const auto on_relic = config.on_relic;
+
+            relic_button->m_on_click = [relic_button, relic_id, on_relic]() {
+                if (on_relic) {
+                    on_relic(relic_id);
+                }
+                relic_button->mark_for_deletion();
             };
         }
     }

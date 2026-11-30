@@ -59,6 +59,10 @@ bool Button::update(float, const Input& input) {
 
     m_icon.update(true);
 
+    if (m_icon.m_is_hovered && m_on_hover) {
+        m_on_hover();
+    }
+
     if (m_icon.m_was_clicked && m_on_click) {
         m_on_click();
     }

@@ -32,7 +32,7 @@ static CardDefinition build_card_def(const std::string& id, const json& data) {
     };
     cd.target_type = TARGET_TYPES.at(data.value("target_type", "none"));
 
-    cd.properties = data.at("properties");
+    cd.properties = data.value("properties", json::object());
 
     return cd;
 }
@@ -98,6 +98,46 @@ Card::Card(const std::string& id) : m_data(Card::definitions.at(id)), m_model(&m
     m_target_scale = m_model.get_scale();
 }
 
+std::string Card::get_description(const Actor* target) const {
+    const std::string& text = m_data.description;
+
+    auto resolve = [&](const std::string& key) -> std::string {
+        auto it = m_data.properties.find(key);
+
+        // Not found in properties
+        if (it == m_data.properties.end()) {
+            return "${" + key + "}";
+        }
+
+        float value = it->get<float>();
+
+        if (key == "damage" && m_combat_context && m_combat_context->player) {
+            value = m_combat_context->player->calculate_damage_dealt(value);
+            if (target != nullptr) {
+                value = target->calculate_damage_taken(value);
+            }
+        }
+
+        return std::to_string(static_cast<int32_t>(value));
+    };
+
+    std::string formatted_desc;
+    size_t i = 0;
+    while (i < text.size()) {
+        if (text.compare(i, 2, "${") == 0) {
+            const size_t end = text.find('}', i + 2);
+            if (end != std::string::npos) {
+                formatted_desc += resolve(text.substr(i + 2, end - (i + 2)));
+                i = end + 1;
+                continue;
+            }
+        }
+        formatted_desc += text[i++];
+    }
+
+    return formatted_desc;
+}
+
 // Powers aren't discarded
 bool Card::should_discard_on_play() const {
     return m_data.type != CardType::Power;
@@ -138,6 +178,8 @@ void Card::update(float delta_time) {
 
     const float scale = m_model.get_scale();
     m_model.set_scale(scale + (scale_target - scale) * t);
+
+    m_model.m_description_formatted = this->get_description();
 }
 
 void Card::render() const {

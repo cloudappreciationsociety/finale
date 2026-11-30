@@ -99,14 +99,23 @@
     "i_map_merchant": { "path": "icons/map-merchant.png" },
     "i_map_boss": { "path": "icons/map-boss.png" },
     "i_exploding": { "path": "icons/exploding.png" },
+    "i_weak": { "path": "icons/weak.png" },
 
     "ca_fireball": { "path": "card_art/fireball.png" },
     "ca_ice_shield": { "path": "card_art/ice-shield.png" },
-    "ca_water_bucket": { "path": "card_art/water-bucket.png" },
     "ca_pocket_sand": { "path": "card_art/pocket-sand.png" },
-    "ca_zap": { "path": "card_art/zap.png" },
     "ca_pyroblast": { "path": "card_art/pyroblast.png" },
     "ca_wall_of_fire": { "path": "card_art/wall-of-fire.png" },
     "ca_combustion": { "path": "card_art/combustion.png" },
-    "ca_self_immolate": { "path": "card_art/self-immolate.png" }
+    "ca_self_immolate": { "path": "card_art/self-immolate.png" },
+    "ca_demon_mask": { "path": "card_art/demon-mask.png" },
+    "ca_pocket_icecubes": { "path": "card_art/pocket-icecubes.png" },
+    "ca_protein_bar": { "path": "card_art/protein-bar.png" },
+    "ca_mini_fireball": { "path": "card_art/mini-fireball.png" },
+
+    "r_healthy_apple": { "path": "relics/healthy-apple.png" },
+    "r_ruby": { "path": "relics/ruby.png" },
+    "r_sapphire": { "path": "relics/sapphire.png" },
+    "r_barbell": { "path": "relics/barbell.png" },
+    "r_anchor": { "path": "relics/anchor.png" }
 }

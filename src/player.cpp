@@ -27,5 +27,24 @@ void Player::on_start_of_turn() {
 }
 
 void Player::on_end_of_turn() {
+    for (auto& relic : m_relics) {
+        relic->on_end_of_turn(*m_combat_context);
+    }
+
     Actor::on_end_of_turn();
+}
+
+void Player::add_relic(Relic* relic) {
+    relic->on_pickup(*this);
+    m_relics.push_back(std::unique_ptr<Relic>(relic));
+}
+
+bool Player::has_relic(const std::string& id) const {
+    for (const auto& r : m_relics) {
+        if (r->m_id == id) {
+            return true;
+        }
+    }
+
+    return false;
 }

@@ -31,8 +31,7 @@ public:
 
     explicit Card(const std::string& id);
 
-    // Card(const Card&) = delete;
-    // Card& operator=(const Card&) = delete;
+    std::string get_description(const Actor* target = nullptr) const;
 
     bool should_discard_on_play() const;
     bool can_play() const;

@@ -110,3 +110,18 @@ public:
 protected:
     void build(SequenceEffect* sequence, Actor* owner, Actor* target) const override;
 };
+
+class WeakAction: public Action {
+private:
+    uint32_t m_turns;
+    float m_damage;
+
+public:
+    explicit WeakAction(uint32_t turns, float damage = 0.0f) : m_turns(turns), m_damage(damage) {}
+
+    Intent get_intent(const Actor* owner, const Actor* target) const override;
+    std::string get_description(const Actor* owner, const Actor* target) const override;
+
+protected:
+    void build(SequenceEffect* sequence, Actor* owner, Actor* target) const override;
+};

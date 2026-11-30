@@ -11,8 +11,11 @@ public:
     mutable ui::Icon m_health_icon;
     mutable ui::Icon m_gold_icon;
 
+private:
+    void render_relics() const;
+
 public:
-    Topbar(Player* player);
+    explicit Topbar(Player* player);
 
     void render() const;
 };
