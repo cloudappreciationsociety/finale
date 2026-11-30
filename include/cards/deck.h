@@ -60,7 +60,7 @@ public:
     void render_hand() const;
     void render_ui() const;
 
-    bool is_holding_card() {
+    bool is_holding_card() const {
         return m_selected_card != nullptr;
     }
 };

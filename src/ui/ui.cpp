@@ -170,6 +170,12 @@ TextLayout fit_text(
         layout.lines = wrap_text(font_name, text, layout.font_size, box.x);
     }
 
+    for (const std::string& line : layout.lines) {
+        layout.width =
+            std::max(layout.width, text_size(font_name, line.c_str(), layout.font_size).x);
+    }
+    layout.height = static_cast<float>(layout.lines.size()) * layout.font_size * line_spacing;
+
     return layout;
 }
 

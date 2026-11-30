@@ -9,47 +9,21 @@
 
 namespace ui {
 
-struct Block {
-    TextLayout layout;
-    float width = 0.0f;
-    float height = 0.0f;
-};
-
-Block make_block(
+void draw_text_layout(
     const std::string& font,
-    const std::string& text,
-    int32_t font_size,
-    float max_width,
-    float line_spacing
-) {
-    Block block;
-
-    // Infinite height so text never shrinks
-    block.layout = fit_text(font, text, {max_width, 123456.0f}, font_size, font_size, line_spacing);
-
-    for (const std::string& line : block.layout.lines) {
-        block.width = std::max(block.width, text_size(font, line.c_str(), font_size).x);
-    }
-    block.height = static_cast<float>(block.layout.lines.size()) * font_size * line_spacing;
-
-    return block;
-}
-
-void draw_block(
-    const std::string& font,
-    const Block& block,
+    const TextLayout& text,
     Vector2 top_left,
     float line_spacing,
     Color color
 ) {
-    const float line_height = block.layout.font_size * line_spacing;
+    const float line_height = text.font_size * line_spacing;
 
-    for (size_t i = 0; i < block.layout.lines.size(); ++i) {
+    for (size_t i = 0; i < text.lines.size(); ++i) {
         ui::text_outlined(
             font,
-            block.layout.lines[i].c_str(),
+            text.lines[i].c_str(),
             {top_left.x, top_left.y + static_cast<float>(i) * line_height},
-            block.layout.font_size,
+            text.font_size,
             color,
             1.0f,
             BLACK,
@@ -64,22 +38,37 @@ Tooltip::Tooltip(const std::string& header, const std::string& description) :
     m_background.load_asset(AssetManager::get().get_texture("ui_generic_bg"));
 }
 
-void Tooltip::render(const Rectangle& target) const {
-    static constexpr float PADDING_X = 18.0f;
-    static constexpr float PADDING_Y = 14.0f;
-    static constexpr float SECTION_GAP = 6.0f; // Space between the header and the description
-    static constexpr float SCREEN_MARGIN = 6.0f; // Never gets closer to the screen edge than this
+Vector2 Tooltip::measure() const {
+    static constexpr float INF_HEIGHT = 123456.0f;
 
-    const Block header = make_block(m_font, m_header, m_header_size, m_max_width, m_line_spacing);
-    const Block description =
-        make_block(m_font, m_description, m_description_size, m_max_width, m_line_spacing);
+    m_header_layout = ui::fit_text(
+        m_font,
+        m_header,
+        {m_max_width, INF_HEIGHT},
+        m_header_font_size,
+        m_header_font_size,
+        m_line_spacing
+    );
 
-    Rectangle panel = {
-        0.0f,
-        0.0f,
-        std::max(header.width, description.width) + PADDING_X * 2.0f,
-        header.height + SECTION_GAP + description.height + PADDING_Y * 2.0f
+    m_description_layout = ui::fit_text(
+        m_font,
+        m_description,
+        {m_max_width, INF_HEIGHT},
+        m_description_font_size,
+        m_description_font_size,
+        m_line_spacing
+    );
+
+    return {
+        std::max(m_header_layout.width, m_description_layout.width) + PADDING_X * 2.0f,
+        m_header_layout.height + SECTION_GAP + m_description_layout.height + PADDING_Y * 2.0f
     };
+}
+
+void Tooltip::render(const Rectangle& target) const {
+    Vector2 panel_size = this->measure();
+
+    Rectangle panel = {0.0f, 0.0f, panel_size.x, panel_size.y};
 
     switch (m_placement) {
         case (TooltipPlacement::LeftBottom): {
@@ -101,20 +90,14 @@ void Tooltip::render(const Rectangle& target) const {
         }
     }
 
-    // Keep it on screen
-    const float max_x = constants::SCREEN_SIZE.x - panel.width - SCREEN_MARGIN;
-    const float max_y = constants::SCREEN_SIZE.y - panel.height - SCREEN_MARGIN;
-    panel.x = std::max(SCREEN_MARGIN, std::min(panel.x, max_x));
-    panel.y = std::max(SCREEN_MARGIN, std::min(panel.y, max_y));
-
     m_background.m_position = {panel.x + panel.width * 0.5f, panel.y + panel.height * 0.5f};
     m_background.m_size = {panel.width, panel.height};
     m_background.render();
 
     Vector2 cursor = {panel.x + PADDING_X, panel.y + PADDING_Y};
-    draw_block(m_font, header, cursor, m_line_spacing, m_header_color);
-    cursor.y += header.height + SECTION_GAP;
-    draw_block(m_font, description, cursor, m_line_spacing, m_description_color);
+    draw_text_layout(m_font, m_header_layout, cursor, m_line_spacing, m_header_color);
+    cursor.y += m_header_layout.height + SECTION_GAP;
+    draw_text_layout(m_font, m_description_layout, cursor, m_line_spacing, m_description_color);
 }
 
 void Tooltip::render(const Icon& icon) const {
@@ -122,6 +105,38 @@ void Tooltip::render(const Icon& icon) const {
     const Vector2 size = icon.m_texture.m_size;
 
     this->render({position.x - size.x / 2.0f, position.y - size.y / 2.0f, size.x, size.y});
+}
+
+void render_tooltip_list(
+    const std::vector<Tooltip>& tooltips,
+    const Rectangle& target,
+    TooltipPlacement placement,
+    float spacing
+) {
+    std::vector<float> heights;
+    float total_height = 0.0f;
+
+    for (const Tooltip& tooltip : tooltips) {
+        const float height = tooltip.measure().y;
+        heights.push_back(height);
+
+        total_height += height + spacing;
+    }
+
+    if (total_height <= 0.0f) {
+        return;
+    }
+
+    float y = target.y;
+
+    for (size_t i = 0; i < tooltips.size(); ++i) {
+        Tooltip tooltip = tooltips[i];
+        tooltip.set_placement(placement);
+
+        tooltip.render({target.x, y, target.width, 0.0f});
+
+        y += heights[i] + spacing;
+    }
 }
 
 } // namespace ui

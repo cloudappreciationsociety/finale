@@ -2,6 +2,7 @@
 
 #include "entity.h"
 #include "status_effect.h"
+#include "ui/tooltip.h"
 
 struct CombatContext;
 
@@ -16,10 +17,15 @@ public:
     std::vector<std::unique_ptr<StatusEffect>> m_status_effects;
 
     CombatContext* m_combat_context = nullptr;
+    ui::TooltipPlacement m_tooltip_placement = ui::TooltipPlacement::LeftTop;
 
 private:
     void play_take_damage_effect(float damage);
+    void play_block_effect(bool successfully_blocked);
     void play_death_effect();
+
+protected:
+    virtual std::vector<ui::Tooltip> get_tooltips() const;
 
 public:
     using Entity::Entity;
@@ -27,6 +33,7 @@ public:
     void update(float delta_time) override;
     void render() const override;
     virtual void render_ui() const;
+    virtual void render_tooltips() const;
 
     void gain_defense(float amount);
     void heal(float amount);
@@ -46,6 +53,10 @@ public:
 
     bool has_status_effect(const std::string& type) const {
         return this->get_status_effect(type) != nullptr;
+    }
+
+    void clear_status_effects() {
+        m_status_effects.clear();
     }
 
     bool is_alive() const {

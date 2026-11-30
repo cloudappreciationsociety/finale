@@ -45,7 +45,7 @@ static LevelType choose_type(
         weights[2] = 0.0;
     }
 
-    static constexpr uint32_t MAX_MERCHANTS = 2;
+    static constexpr uint32_t MAX_MERCHANTS = 0;
     if (previous_was_no_combat || merchant_count >= MAX_MERCHANTS) {
         weights[3] = 0.0;
     }
@@ -66,6 +66,7 @@ void Map::reset() {
         delete level;
     }
     m_levels.clear();
+    m_next_index = 0;
 }
 
 void Map::generate() {

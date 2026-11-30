@@ -18,25 +18,25 @@
 static const std::unordered_map<std::string, Room> normal_rooms = []() {
     std::unordered_map<std::string, Room> t;
 
-    // t.emplace(
-    //     "single_skeleton",
-    //     Room {"bg_cave", {{Enemy::Type::Skeleton, 50.0f, {0.75f, 0.5f}, 0}}}
-    // );
-    // t.emplace(
-    //     "skeletons",
-    //     Room {
-    //         "bg_cave",
-    //         {{Enemy::Type::Skeleton, 12.0f, {0.6f, 0.45f}, 0},
-    //          {Enemy::Type::Skeleton, 13.0f, {0.85f, 0.5f}, 1},
-    //          {Enemy::Type::Skeleton, 17.0f, {0.725f, 0.6f}, 1}}
-    //     }
-    // );
+    t.emplace(
+        "angry_skeleton",
+        Room {"bg_cave", {{Enemy::Type::AngrySkeleton, 47.0f, {0.75f, 0.5f}, 0}}}
+    );
+    t.emplace(
+        "skeletons",
+        Room {
+            "bg_cave",
+            {{Enemy::Type::Skeleton, 13.0f, {0.6f, 0.45f}, 0},
+             {Enemy::Type::Skeleton, 14.0f, {0.85f, 0.5f}, 1},
+             {Enemy::Type::Skeleton, 17.0f, {0.725f, 0.6f}, 1}}
+        }
+    );
     t.emplace(
         "skeleton_bombs",
         Room {
             "bg_cave",
             {{Enemy::Type::Skeleton, 15.0f, {0.6f, 0.45f}, 0},
-             {Enemy::Type::Bomb, 25.0f, {0.85f, 0.5f}, 0},
+             {Enemy::Type::Bomb, 16.0f, {0.85f, 0.5f}, 0},
              {Enemy::Type::Bomb, 15.0f, {0.725f, 0.6f}, 0}}
         }
     );
@@ -59,12 +59,28 @@ static const std::unordered_map<std::string, Room> boss_rooms = []() {
     std::unordered_map<std::string, Room> t;
 
     t.emplace(
-        "giant_skeleton",
-        Room {"bg_cave", {{Enemy::Type::GiantSkeleton, 50.0f, {0.75f, 0.5f}, 0}}}
+        "boss_skeleton",
+        Room {"bg_cave", {{Enemy::Type::BossSkeleton, 150.0f, {0.75f, 0.5f}, 0}}}
     );
 
     return t;
 }();
+
+static const std::unordered_map<std::string, Room>* get_room_map(RoomType type) {
+    switch (type) {
+        case (RoomType::Normal): {
+            return &normal_rooms;
+        }
+        case (RoomType::Elite): {
+            return &elite_rooms;
+        }
+        case (RoomType::Boss): {
+            return &boss_rooms;
+        }
+        default:
+            return nullptr;
+    }
+}
 
 static void draw_target_arrow(Vector2 origin, Vector2 target) {
     static constexpr float HEIGHT = 250.0f;
@@ -77,28 +93,11 @@ static void draw_target_arrow(Vector2 origin, Vector2 target) {
     DrawSplineBezierCubic(points, 4, 20.0f, RED);
 }
 
-std::string& CombatScene::get_random_room(RoomType type) {
-    const std::unordered_map<std::string, Room>* rooms = nullptr;
-
-    switch (type) {
-        case (RoomType::Normal): {
-            rooms = &normal_rooms;
-            break;
-        }
-        case (RoomType::Elite): {
-            rooms = &elite_rooms;
-            break;
-        }
-        case (RoomType::Boss): {
-            rooms = &boss_rooms;
-            break;
-        }
-        default:
-            break;
-    }
+std::string CombatScene::get_random_room(RoomType type) {
+    const std::unordered_map<std::string, Room>* room_map = get_room_map(type);
 
     std::vector<std::string> room_ids;
-    for (const auto& entry : *rooms) {
+    for (const auto& entry : *room_map) {
         room_ids.push_back(entry.first);
     }
 
@@ -147,6 +146,7 @@ void CombatScene::start_enemy_turn() {
             }
         }
 
+        EffectPlayer::get().enqueue(new WaitEffect(0.5f));
         EffectPlayer::get().enqueue(new CallbackEffect([this]() {
             m_is_turn_state_complete = true;
         }));
@@ -210,6 +210,8 @@ void CombatScene::update_outcome(bool is_blocked) {
 
     if (m_result == Status::Lose) {
         m_next_scene_id = SceneId::Lose;
+    } else if (m_result == Status::Win && m_room_type == RoomType::Boss) {
+        m_next_scene_id = SceneId::Win;
     } else {
         this->open_rewards();
     }
@@ -219,6 +221,9 @@ void CombatScene::open_rewards() {
     ui::RewardsConfig config;
 
     config.gold = 25.0f;
+    if (m_room_type == RoomType::Elite) {
+        config.gold *= 5;
+    }
 
     config.on_gold = [this](uint32_t gold) {
         Audio::get().play_sound("gain_gold");
@@ -242,8 +247,10 @@ void CombatScene::set_deck(std::vector<std::unique_ptr<Card>>& cards) {
     }
 }
 
-void CombatScene::load_room(const std::string& room_name) {
-    const Room& room = normal_rooms.at(room_name);
+void CombatScene::load_room(RoomType type, const std::string& room_name) {
+    m_room_type = type;
+
+    const Room& room = get_room_map(type)->at(room_name);
 
     this->load_background(room.bg_texture);
 
@@ -408,13 +415,23 @@ void CombatScene::render_ui() const {
 
     this->highlight_aim_target();
 
-    m_deck.render_hand();
-    m_deck.render_ui();
-
-    // Statuses
+    // Health bars, status effects
     m_player->render_ui();
     for (auto enemy : m_enemies) {
         enemy->render_ui();
+    }
+
+    m_deck.render_hand();
+    m_deck.render_ui();
+
+    // Tooltips on actors
+    const bool should_render_tooltips =
+        !ui::Manager::get().is_input_blocked(ui::LayerId::Hud) && !m_deck.is_holding_card();
+    if (should_render_tooltips) {
+        m_player->render_tooltips();
+        for (auto enemy : m_enemies) {
+            enemy->render_tooltips();
+        }
     }
 }
 
@@ -424,6 +441,7 @@ void CombatScene::shutdown() {
     ui::Manager::get().clear();
     m_end_turn_button = nullptr;
 
+    m_player->clear_status_effects();
     m_player->m_combat_context = nullptr;
     m_player = nullptr;
 

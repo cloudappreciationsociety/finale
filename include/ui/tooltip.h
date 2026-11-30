@@ -5,6 +5,7 @@
 
 #include "raylib.h"
 #include "texture.h"
+#include "ui/ui.h"
 
 namespace ui {
 
@@ -18,16 +19,24 @@ enum class TooltipPlacement {
 };
 
 class Tooltip {
+private:
+    static constexpr float PADDING_X = 18.0f;
+    static constexpr float PADDING_Y = 14.0f;
+    static constexpr float SECTION_GAP = 6.0f; // Space between the header and the description
+
 public:
     std::string m_header;
     std::string m_description;
+
+    mutable TextLayout m_header_layout;
+    mutable TextLayout m_description_layout;
 
     TooltipPlacement m_placement = TooltipPlacement::LeftBottom;
     float m_gap = 8.0f;
 
     std::string m_font = "main";
-    int32_t m_header_size = 24;
-    int32_t m_description_size = 18;
+    int32_t m_header_font_size = 24;
+    int32_t m_description_font_size = 18;
     float m_max_width = 360.0f; // Text wraps at this width
     float m_line_spacing = 1.1f; // Line height as a multiple of the font size
 
@@ -39,6 +48,7 @@ public:
 public:
     Tooltip(const std::string& header, const std::string& description);
 
+    Vector2 measure() const;
     void render(const Rectangle& target) const;
     void render(const Icon& icon) const;
 
@@ -47,5 +57,12 @@ public:
         return *this;
     }
 };
+
+void render_tooltip_list(
+    const std::vector<Tooltip>& tooltips,
+    const Rectangle& target,
+    TooltipPlacement placement,
+    float spacing = 6.0f
+);
 
 } // namespace ui

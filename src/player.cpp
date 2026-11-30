@@ -4,6 +4,7 @@
 
 Player::Player() : Actor(AssetManager::get().get_texture("sorcerer")) {
     m_display_name = "You";
+    m_tooltip_placement = ui::TooltipPlacement::RightTop;
 }
 
 void Player::update(float delta_time) {

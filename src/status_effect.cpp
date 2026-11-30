@@ -56,7 +56,7 @@ float Vulnerable::modify_damage_taken(float damage) const {
 Strength::Strength(int32_t amount) : StatusEffect("strength"), m_amount(amount) {}
 
 StatusEffectTooltipData Strength::get_tooltip_data() const {
-    return {"Strength", TextFormat("Deal %i more damage", m_amount), "i_intent_none"};
+    return {"Strength", TextFormat("Deal %i more damage", m_amount), "i_intent_attack"};
 }
 
 int32_t Strength::get_display_number() const {
@@ -87,8 +87,9 @@ StatusEffectTooltipData Exploding::get_tooltip_data() const {
     return {
         "Exploding",
         TextFormat(
-            "Explodes in %i turns, dealing %i damage to you and itself",
+            "Explodes in %i %s, dealing %i damage to you and itself",
             m_turns_remaining,
+            m_turns_remaining == 1 ? "turn" : "turns",
             m_damage
         ),
         "i_exploding"

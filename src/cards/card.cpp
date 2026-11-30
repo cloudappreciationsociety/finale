@@ -49,7 +49,7 @@ std::vector<std::string> Card::pick_random_card_ids(size_t count) {
         ids.push_back(entry.first);
     }
 
-    std::mt19937 gen((std::random_device {}()));
+    static std::mt19937 gen((std::random_device {}()));
     std::shuffle(ids.begin(), ids.end(), gen);
 
     if (ids.size() > count) {

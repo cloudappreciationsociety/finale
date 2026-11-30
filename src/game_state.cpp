@@ -39,7 +39,11 @@ GameState::GameState() : m_player(new Player), m_topbar(m_player.get()) {
 
 void GameState::reset() {
     m_player->reset_health(60.0f);
+    m_player->clear_status_effects();
+
+    m_map.reset();
     m_map.generate();
+    m_current_level = 1;
 
     generate_starter_deck(m_deck);
 }
@@ -70,7 +74,9 @@ void GameState::switch_scene() {
                 room_type = RoomType::Boss;
             }
 
-            combat_scene->load_room(CombatScene::get_random_room(room_type));
+            auto room_id = CombatScene::get_random_room(room_type);
+
+            combat_scene->load_room(room_type, room_id);
             combat_scene->set_deck(m_deck);
             combat_scene->m_player = m_player.get();
 

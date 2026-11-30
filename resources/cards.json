@@ -9,7 +9,7 @@
         "target_type": "single",
 
         "properties": {
-            "damage": 6
+            "damage": 60
         }
     },
     "ice_shield": {
@@ -61,16 +61,16 @@
             "damage": 5
         }
     },
-    "self_immolate": {
-        "cost": 2,
-        "display_name": "Self Immolate",
+    "inflame": {
+        "cost": 1,
+        "display_name": "Inflame",
         "art": "ca_self_immolate",
-        "description": "Whenever you play a fire card, deal ${damage} to all enemies",
+        "description": "Gain 2 strength",
         "type": "power",
         "element": "fire",
 
         "properties": {
-            "damage": 2
+            "strength": 2
         }
     }
 }

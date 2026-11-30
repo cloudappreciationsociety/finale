@@ -32,7 +32,7 @@ public:
     enum class Turn { Player, Enemy };
     enum class Status { Win, Lose, Ongoing };
 
-    static std::string& get_random_room(RoomType type);
+    static std::string get_random_room(RoomType type);
 
 private:
     ui::Icon m_mana_indicator;
@@ -56,6 +56,7 @@ public:
     std::vector<Enemy*> m_enemies;
 
     CombatContext m_combat_context;
+    RoomType m_room_type = RoomType::Normal;
 
 private:
     void start_player_turn();
@@ -73,7 +74,7 @@ public:
     CombatScene();
 
     void set_deck(std::vector<std::unique_ptr<Card>>& cards);
-    void load_room(const std::string& room_name);
+    void load_room(RoomType type, const std::string& room_name);
     Enemy* get_enemy_target() const;
 
     Status get_status() const;

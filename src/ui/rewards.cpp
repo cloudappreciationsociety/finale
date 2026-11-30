@@ -91,8 +91,8 @@ public:
         DrawRectangle(
             0,
             0,
-            static_cast<int>(constants::SCREEN_SIZE.x),
-            static_cast<int>(constants::SCREEN_SIZE.y),
+            static_cast<int32_t>(constants::SCREEN_SIZE.x),
+            static_cast<int32_t>(constants::SCREEN_SIZE.y),
             Fade(BLACK, 0.75f)
         );
 

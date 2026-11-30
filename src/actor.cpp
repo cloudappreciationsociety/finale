@@ -13,7 +13,7 @@ void Actor::play_take_damage_effect(float damage) {
     Vector2 text_origin = {m_position.x, m_position.y - m_size.y * 0.25f};
 
     EffectPlayer::get().play(
-        new effects::TextIndicator(std::to_string(static_cast<int>(damage)), text_origin, RED)
+        new effects::TextIndicator(std::to_string(static_cast<int32_t>(damage)), text_origin, RED)
     );
 
     if (this->is_alive()) {
@@ -29,8 +29,35 @@ void Actor::play_take_damage_effect(float damage) {
     }
 }
 
+void Actor::play_block_effect(bool successfully_blocked) {
+    if (successfully_blocked) {
+        Vector2 text_origin = {m_position.x, m_position.y - m_size.y * 0.25f};
+
+        EffectPlayer::get().play(new effects::TextIndicator("Blocked", text_origin, WHITE));
+
+        if (this->is_alive()) {
+            EffectPlayer::get().play(new effects::Flash(this, GRAY));
+        }
+
+        Audio::get().play_sound("block_damage");
+    } else {
+        Audio::get().play_sound("break_defense");
+    }
+}
+
 void Actor::play_death_effect() {
     EffectPlayer::get().play(new effects::Death(this));
+}
+
+std::vector<ui::Tooltip> Actor::get_tooltips() const {
+    std::vector<ui::Tooltip> tooltips;
+
+    for (const auto& effect : m_status_effects) {
+        const StatusEffectTooltipData data = effect->get_tooltip_data();
+        tooltips.push_back(ui::Tooltip(data.display_name, data.description));
+    }
+
+    return tooltips;
 }
 
 void Actor::update(float delta_time) {
@@ -110,7 +137,7 @@ void Actor::render_ui() const {
 
     static constexpr float STATUS_ICON_SIZE = 50.0f;
     static constexpr float STATUS_ICON_GAP = 5.0f;
-    static constexpr float STATUS_ROW_OFFSET = 25.0f;
+    static constexpr float STATUS_ROW_OFFSET = 10.0f;
 
     for (size_t i = 0; i < m_status_effects.size(); ++i) {
         const StatusEffect& effect = *m_status_effects[i];
@@ -131,8 +158,18 @@ void Actor::render_ui() const {
         icon.m_font_size = 18;
         icon.render();
     }
+}
 
-    if (this->is_hovering(GetMousePosition())) {}
+void Actor::render_tooltips() const {
+    if (!this->is_alive() || !this->is_hovering(GetMousePosition())) {
+        return;
+    }
+
+    ui::render_tooltip_list(
+        this->get_tooltips(),
+        {m_position.x - m_size.x * 0.5f, m_position.y - m_size.y * 0.5f, m_size.x, m_size.y},
+        m_tooltip_placement
+    );
 }
 
 void Actor::gain_defense(float amount) {
@@ -160,14 +197,12 @@ void Actor::take_damage(float damage) {
         if (m_defense <= damage) {
             damage -= m_defense;
             m_defense = 0.0f;
-
-            Audio::get().play_sound("break_defense");
         } else {
             m_defense = std::max(0.0f, m_defense - damage);
             damage = 0.0f;
-
-            Audio::get().play_sound("block_damage");
         }
+
+        this->play_block_effect(damage <= 0.0f);
     }
 
     if (damage > 0.0f) {
