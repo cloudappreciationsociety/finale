@@ -53,8 +53,7 @@ std::vector<ui::Tooltip> Actor::get_tooltips() const {
     std::vector<ui::Tooltip> tooltips;
 
     for (const auto& effect : m_status_effects) {
-        const StatusEffectTooltipData data = effect->get_tooltip_data();
-        tooltips.push_back(ui::Tooltip(data.display_name, data.description));
+        tooltips.push_back(ui::Tooltip(effect->m_display_name, effect->get_description()));
     }
 
     return tooltips;
@@ -149,7 +148,7 @@ void Actor::render_ui() const {
         };
 
         ui::Icon icon;
-        icon.set_texture(effect.get_tooltip_data().texture)
+        icon.set_texture(effect.m_texture)
             .set_position({bounds.x + bounds.width * 0.5f, bounds.y + bounds.height * 0.5f})
             .set_size({bounds.width, bounds.height});
 
@@ -186,9 +185,9 @@ void Actor::heal(float amount) {
     m_health = std::ceilf(std::min(m_max_health, m_health + amount));
 }
 
-void Actor::take_damage(float damage) {
+float Actor::take_damage(float damage) {
     if (!this->is_alive()) {
-        return;
+        return 0.0f;
     }
 
     damage = this->calculate_damage_taken(damage);
@@ -214,6 +213,8 @@ void Actor::take_damage(float damage) {
             this->play_death_effect();
         }
     }
+
+    return damage;
 }
 
 void Actor::on_start_of_turn() {
@@ -296,15 +297,17 @@ bool Actor::is_hovering(Vector2 point) const {
     );
 }
 
+// Flat bonuses first (strength), then multipliers (weak), each rounded down
 float Actor::calculate_damage_dealt(float base) const {
     float damage = base;
 
-    if (auto strength = dynamic_cast<Strength*>(this->get_status_effect("strength"))) {
-        damage = strength->modify_damage_dealt(damage);
+    if (auto strength = this->get_status_effect("strength")) {
+        damage += strength->m_amount;
     }
+    damage = std::max(0.0f, damage); // We could do zero damage
 
-    if (auto weak = dynamic_cast<Weak*>(this->get_status_effect("weak"))) {
-        damage = weak->modify_damage_dealt(damage);
+    if (auto weak = this->get_status_effect("weak")) {
+        damage = std::floor(damage * 0.75f);
     }
 
     return damage;
@@ -313,17 +316,21 @@ float Actor::calculate_damage_dealt(float base) const {
 float Actor::calculate_damage_taken(float base) const {
     float damage = base;
 
-    if (auto vuln = dynamic_cast<Vulnerable*>(this->get_status_effect("vulnerable"))) {
-        damage = vuln->modify_damage_taken(damage);
+    if (auto vuln = this->get_status_effect("vulnerable")) {
+        damage = std::floor(damage * 1.5f);
     }
 
     return damage;
 }
 
 void Actor::add_status_effect(StatusEffect* effect) {
+    if (effect == nullptr) {
+        return;
+    }
+
     std::unique_ptr<StatusEffect> owned(effect);
 
-    if (StatusEffect* existing = this->get_status_effect(effect->m_type)) {
+    if (StatusEffect* existing = this->get_status_effect(effect->m_id)) {
         existing->stack(*effect);
         return;
     }
@@ -333,9 +340,9 @@ void Actor::add_status_effect(StatusEffect* effect) {
     m_status_effects.push_back(std::move(owned));
 }
 
-StatusEffect* Actor::get_status_effect(const std::string& type) const {
+StatusEffect* Actor::get_status_effect(const std::string& id) const {
     for (const auto& effect : m_status_effects) {
-        if (effect->m_type == type) {
+        if (effect->m_id == id) {
             return effect.get();
         }
     }

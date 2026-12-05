@@ -1,13 +1,12 @@
 {
-    "single_skeleton": {
+    "angry_skeleton": {
         "type": "normal",
-
         "bg": "bg_cave",
-        
+
         "enemies": [
-            {
-                "type": "skeleton",
-                "health": 60,
+            { 
+                "enemy": "angry_skeleton",
+                "health": 47,
                 "position": [0.75, 0.5]
             }
         ]
@@ -15,24 +14,93 @@
 
     "skeletons": {
         "type": "normal",
-
         "bg": "bg_cave",
-        
+
         "enemies": [
-            {
-                "type": "skeleton",
-                "health": 14,
+            { 
+                "enemy": "skeleton",
+                "health": 13,
                 "position": [0.6, 0.45]
             },
-            {
-                "type": "skeleton",
+            { 
+                "enemy": "skeleton",
+                "health": 14,
+                "position": [0.85, 0.5],
+                "starting_action": 1
+            },
+            { 
+                "enemy": "skeleton",
+                "health": 17,
+                "position": [0.725, 0.6],
+                "starting_action": 1
+            }
+        ]
+    },
+
+    "skeleton_bombs": {
+        "type": "normal",
+        "bg": "bg_cave",
+
+        "enemies": [
+            { 
+                "enemy": "skeleton",
                 "health": 15,
+                "position": [0.6, 0.45] 
+            },
+            { 
+                "enemy": "bomb",
+                "health": 16,
                 "position": [0.85, 0.5]
             },
             {
-                "type": "skeleton",
-                "health": 18,
+                "enemy": "bomb",
+                "health": 15,
                 "position": [0.725, 0.6]
+            }
+        ]
+    },
+
+    "mushrooms": {
+        "type": "normal",
+        "bg": "bg_cave",
+
+        "enemies": [
+            { 
+                "enemy": "mushroom",
+                "health": 20,
+                "position": [0.6, 0.45]
+            },
+            {
+                "enemy": "mushroom",
+                "health": 23,
+                "position": [0.85, 0.5],
+                "starting_action": 1
+            }
+        ]
+    },
+
+    "giant_skeleton": {
+        "type": "elite",
+        "bg": "bg_cave",
+
+        "enemies": [
+            {
+                "enemy": "giant_skeleton",
+                "health": 87,
+                "position": [0.75, 0.5]
+            }
+        ]
+    },
+
+    "boss_skeleton": {
+        "type": "boss",
+        "bg": "bg_cave",
+
+        "enemies": [
+            {
+                "enemy": "boss_skeleton",
+                "health": 150,
+                "position": [0.75, 0.5]
             }
         ]
     }

@@ -37,7 +37,7 @@ public:
 
     void gain_defense(float amount);
     void heal(float amount);
-    virtual void take_damage(float damage);
+    virtual float take_damage(float damage);
 
     virtual void on_start_of_turn();
     virtual void on_end_of_turn();
@@ -49,10 +49,10 @@ public:
 
     void add_status_effect(StatusEffect* effect);
 
-    StatusEffect* get_status_effect(const std::string& name) const;
+    StatusEffect* get_status_effect(const std::string& id) const;
 
-    bool has_status_effect(const std::string& type) const {
-        return this->get_status_effect(type) != nullptr;
+    bool has_status_effect(const std::string& id) const {
+        return this->get_status_effect(id) != nullptr;
     }
 
     void clear_status_effects() {

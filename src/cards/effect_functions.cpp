@@ -45,27 +45,25 @@ std::unordered_map<std::string, CardEffectFunction> Card::effect_functions = {
         deal_damage_to_all(ctx, card);
     }},
     {"inflame", [](CombatContext* ctx, Card* card, Enemy*) {
-        ctx->player->add_status_effect(new Strength(card->m_data.properties.at("strength")));
+        ctx->player->add_status_effect(StatusEffect::create("strength", card->m_data.properties.at("strength")));
     }},
     {"demon_mask", [](CombatContext* ctx, Card* card, Enemy*) {
-        ctx->player->add_status_effect(new DemonMask(card->m_data.properties.at("strength")));
+        ctx->player->add_status_effect(StatusEffect::create("demon_mask", card->m_data.properties.at("strength")));
     }},
     {"wall_of_fire", [](CombatContext* ctx, Card* card, Enemy*) {
-        ctx->player->add_status_effect(new WallOfFire(card->m_data.properties.at("damage")));
+        ctx->player->add_status_effect(StatusEffect::create("wall_of_fire", card->m_data.properties.at("damage")));
     }},
     {"pocket_icecubes", [](CombatContext* ctx, Card* card, Enemy* e) {
         deal_damage(ctx, e, card);
-        e->add_status_effect(new Weak(card->m_data.properties.at("weak")));
+        e->add_status_effect(StatusEffect::create("weak", card->m_data.properties.at("weak")));
     }},
     {"pocket_sand", [](CombatContext* ctx, Card* card, Enemy* e) {
         draw_cards(ctx, card);
-        e->add_status_effect(new Vulnerable(card->m_data.properties.at("vulnerable")));
+        e->add_status_effect(StatusEffect::create("vulnerable", card->m_data.properties.at("vulnerable")));
     }},
     {"protein_bar", [](CombatContext* ctx, Card* card, Enemy*) {
-        auto current_strength = dynamic_cast<Strength*>(ctx->player->get_status_effect("strength"));
-        if (!current_strength) {
-            return;
+        if (StatusEffect* strength = ctx->player->get_status_effect("strength")) {
+            strength->m_amount *= 2;
         }
-        current_strength->m_amount *= 2;
     }}
 };

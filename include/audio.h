@@ -17,7 +17,7 @@ private:
 public:
     static Audio& get();
 
-    void load_sounds(const std::unordered_map<std::string, Sound>& sounds);
+    void load_sounds(const std::unordered_map<std::string, std::pair<Sound, float>>& sounds);
 
     void play_music(const std::string& alias);
     void play_sound(const std::string& alias);

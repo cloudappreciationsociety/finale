@@ -13,10 +13,12 @@ void Audio::shutdown() {
     }
 }
 
-void Audio::load_sounds(const std::unordered_map<std::string, Sound>& sounds) {
+void Audio::load_sounds(const std::unordered_map<std::string, std::pair<Sound, float>>& sounds) {
     for (const auto& pair : sounds) {
         for (size_t i = 0; i < Audio::SOUND_POOL_SIZE; ++i) {
-            m_sound_pools[pair.first].push_back(LoadSoundAlias(pair.second));
+            auto alias = LoadSoundAlias(pair.second.first);
+            SetSoundVolume(alias, pair.second.second);
+            m_sound_pools[pair.first].push_back(alias);
         }
     }
 }
@@ -29,7 +31,10 @@ void Audio::play_music(const std::string& alias) {
     this->stop_active_music();
 
     m_active_music = alias;
-    PlayMusicStream(AssetManager::get().get_music(alias));
+
+    auto pair = AssetManager::get().get_music(alias);
+    SetMusicVolume(pair.first, pair.second);
+    PlayMusicStream(pair.first);
 }
 
 void Audio::play_sound(const std::string& alias) {
@@ -46,12 +51,12 @@ void Audio::stop_active_music() {
         return;
     }
 
-    StopMusicStream(AssetManager::get().get_music(m_active_music));
+    StopMusicStream(AssetManager::get().get_music(m_active_music).first);
     m_active_music.clear();
 }
 
 void Audio::update() {
     if (!m_active_music.empty()) {
-        UpdateMusicStream(AssetManager::get().get_music(m_active_music));
+        UpdateMusicStream(AssetManager::get().get_music(m_active_music).first);
     }
 }

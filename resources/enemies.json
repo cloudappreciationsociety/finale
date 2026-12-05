@@ -1,0 +1,132 @@
+{
+    "skeleton": {
+        "display_name": "Skeleton",
+        "texture": "skeleton",
+        "health": 15,
+        "flip_x": true,
+
+        "actions": [
+            { "steps": [ { "type": "attack", "damage": 6 } ] },
+            { "steps": [ { "type": "defend", "amount": 10 } ] }
+        ]
+    },
+
+    "angry_skeleton": {
+        "display_name": "Angry Skeleton",
+        "texture": "skeleton",
+        "health": 47,
+        "scale": 1.25,
+        "tint": [230, 41, 55],
+        "flip_x": true,
+
+        "actions": [
+            { "steps": [ { "type": "attack", "damage": 3, "hits": 3 } ] },
+            {
+                "steps": [
+                    { "type": "apply", "effect": "strength", "amount": 2, "target": "self" },
+                    { "type": "defend", "amount": 8 }
+                ]
+            }
+        ]
+    },
+
+    "giant_skeleton": {
+        "display_name": "Giant Skeleton",
+        "texture": "skeleton",
+        "health": 87,
+        "scale": 1.5,
+        "flip_x": true,
+
+        "actions": [
+            {
+                "steps": [
+                    {
+                        "type": "attack",
+                        "damage": 3,
+                        "apply": [ { "effect": "vulnerable", "amount": 2 } ]
+                    }
+                ]
+            },
+            { "steps": [ { "type": "attack", "damage": 10 } ] },
+            { "steps": [ { "type": "attack", "damage": 15 } ] },
+            { "steps": [ { "type": "defend", "amount": 25 } ] },
+            { "steps": [ { "type": "attack", "damage": 5, "hits": 3 } ] }
+        ]
+    },
+
+    "boss_skeleton": {
+        "display_name": "Skeleton King",
+        "texture": "skeleton",
+        "health": 150,
+        "scale": 1.8,
+        "flip_x": true,
+
+        "actions": [
+            { "steps": [ { "type": "apply", "effect": "strength", "amount": 2, "target": "self" } ] },
+            { "steps": [ { "type": "attack", "damage": 4, "hits": 3 } ] },
+            {
+                "steps": [
+                    {
+                        "type": "attack",
+                        "damage": 5,
+                        "apply": [ { "effect": "vulnerable", "amount": 4 } ]
+                    }
+                ]
+            },
+            { "steps": [ { "type": "attack", "damage": 15 } ] },
+            {
+                "steps": [
+                    { "type": "apply", "effect": "strength", "amount": 2, "target": "self" },
+                    { "type": "defend", "amount": 15 }
+                ]
+            }
+        ]
+    },
+
+    "bomb": {
+        "display_name": "Bomb",
+        "texture": "bomb",
+        "health": 15,
+
+        "status_effects": [
+            { "effect": "exploding", "amount": 3, "damage": 30 }
+        ],
+
+        "actions": [
+            { "steps": [ { "type": "defend", "amount": 5 } ] }
+        ]
+    },
+
+    "mushroom": {
+        "display_name": "Mushroom",
+        "texture": "mushroom",
+        "health": 20,
+
+        "actions": [
+            {
+                "steps": [
+                    {
+                        "type": "attack",
+                        "damage": 5,
+                        "apply": [ { "effect": "weak", "amount": 3 } ]
+                    }
+                ]
+            },
+            {
+                "steps": [
+                    {
+                        "type": "attack",
+                        "damage": 6,
+                        "apply": [ { "effect": "vulnerable", "amount": 2 } ]
+                    }
+                ]
+            },
+            {
+                "steps": [
+                    { "type": "apply", "effect": "strength", "amount": 2, "target": "self" },
+                    { "type": "defend", "amount": 10 }
+                ]
+            }
+        ]
+    }
+}

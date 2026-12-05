@@ -14,82 +14,6 @@
 #include "ui/ui.h"
 #include "ui/ui_manager.h"
 
-// All possible combat encounters
-static const std::unordered_map<std::string, Room> normal_rooms = []() {
-    std::unordered_map<std::string, Room> t;
-
-    t.emplace(
-        "angry_skeleton",
-        Room {"bg_cave", {{Enemy::Type::AngrySkeleton, 47.0f, {0.75f, 0.5f}, 0}}}
-    );
-    t.emplace(
-        "skeletons",
-        Room {
-            "bg_cave",
-            {{Enemy::Type::Skeleton, 13.0f, {0.6f, 0.45f}, 0},
-             {Enemy::Type::Skeleton, 14.0f, {0.85f, 0.5f}, 1},
-             {Enemy::Type::Skeleton, 17.0f, {0.725f, 0.6f}, 1}}
-        }
-    );
-    t.emplace(
-        "skeleton_bombs",
-        Room {
-            "bg_cave",
-            {{Enemy::Type::Skeleton, 15.0f, {0.6f, 0.45f}, 0},
-             {Enemy::Type::Bomb, 16.0f, {0.85f, 0.5f}, 0},
-             {Enemy::Type::Bomb, 15.0f, {0.725f, 0.6f}, 0}}
-        }
-    );
-    t.emplace(
-        "mushrooms",
-        Room {
-            "bg_cave",
-            {{Enemy::Type::Mushroom, 20.0f, {0.6f, 0.45f}, 0},
-             {Enemy::Type::Mushroom, 23.0f, {0.85f, 0.5f}, 1}}
-        }
-    );
-
-    return t;
-}();
-
-static const std::unordered_map<std::string, Room> elite_rooms = []() {
-    std::unordered_map<std::string, Room> t;
-
-    t.emplace(
-        "giant_skeleton",
-        Room {"bg_cave", {{Enemy::Type::GiantSkeleton, 87.0f, {0.75f, 0.5f}, 0}}}
-    );
-
-    return t;
-}();
-
-static const std::unordered_map<std::string, Room> boss_rooms = []() {
-    std::unordered_map<std::string, Room> t;
-
-    t.emplace(
-        "boss_skeleton",
-        Room {"bg_cave", {{Enemy::Type::BossSkeleton, 150.0f, {0.75f, 0.5f}, 0}}}
-    );
-
-    return t;
-}();
-
-static const std::unordered_map<std::string, Room>* get_room_map(RoomType type) {
-    switch (type) {
-        case (RoomType::Normal): {
-            return &normal_rooms;
-        }
-        case (RoomType::Elite): {
-            return &elite_rooms;
-        }
-        case (RoomType::Boss): {
-            return &boss_rooms;
-        }
-        default:
-            return nullptr;
-    }
-}
-
 static void draw_target_arrow(Vector2 origin, Vector2 target) {
     static constexpr float HEIGHT = 250.0f;
 
@@ -99,20 +23,6 @@ static void draw_target_arrow(Vector2 origin, Vector2 target) {
     Vector2 points[] = {origin, c2, c3, target};
 
     DrawSplineBezierCubic(points, 4, 20.0f, RED);
-}
-
-std::string CombatScene::get_random_room(RoomType type) {
-    const std::unordered_map<std::string, Room>* room_map = get_room_map(type);
-
-    std::vector<std::string> room_ids;
-    for (const auto& entry : *room_map) {
-        room_ids.push_back(entry.first);
-    }
-
-    std::mt19937 gen((std::random_device {}()));
-    std::uniform_int_distribution<std::size_t> dist(0, room_ids.size() - 1);
-
-    return room_ids[dist(gen)];
 }
 
 CombatScene::CombatScene() : Scene(SceneId::Combat) {
@@ -262,23 +172,27 @@ void CombatScene::set_deck(std::vector<std::unique_ptr<Card>>& cards) {
     }
 }
 
-void CombatScene::load_room(RoomType type, const std::string& room_name) {
-    m_room_type = type;
+bool CombatScene::load_room(const std::string& room_id) {
+    const Room* room = Room::find(room_id);
+    if (room == nullptr) {
+        return false;
+    }
 
-    const Room& room = get_room_map(type)->at(room_name);
+    m_room_type = room->type;
+    this->load_background(room->bg_texture);
 
-    this->load_background(room.bg_texture);
+    for (const EnemySpawn& spawn : room->spawns) {
+        Enemy* enemy = Enemy::create(spawn.enemy_id);
+        if (enemy == nullptr) {
+            continue;
+        }
 
-    for (const auto& spawn : room.spawns) {
-        Enemy* enemy = Enemy::from_type(spawn.type);
         enemy->m_position = {
             spawn.position.x * constants::SCREEN_SIZE.x,
             spawn.position.y * constants::SCREEN_SIZE.y
         };
 
-        if (spawn.starting_action > 0) {
-            enemy->m_cycle_index = spawn.starting_action;
-        }
+        enemy->m_cycle_index = spawn.starting_action;
 
         if (spawn.health > 0.0f) {
             enemy->reset_health(spawn.health);
@@ -286,6 +200,8 @@ void CombatScene::load_room(RoomType type, const std::string& room_name) {
 
         m_enemies.push_back(enemy);
     }
+
+    return true;
 }
 
 Enemy* CombatScene::get_enemy_target() const {

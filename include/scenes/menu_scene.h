@@ -5,6 +5,7 @@
 
 class MainMenuScene: public Scene {
 private:
+    ui::Icon m_title;
     ui::Icon m_play_button;
     ui::Icon m_tutorial_button;
     ui::Icon m_quit_button;

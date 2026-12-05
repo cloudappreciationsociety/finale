@@ -1,7 +1,6 @@
 #include "status_effect.h"
 
-#include <algorithm>
-#include <cmath>
+#include <stdexcept>
 
 #include "actor.h"
 #include "audio.h"
@@ -9,214 +8,214 @@
 #include "raylib.h"
 #include "scenes/combat_scene.h"
 
+using json = nlohmann::json;
+
+namespace {
+
+class Vulnerable: public StatusEffect {
+public:
+    Vulnerable(int32_t amount, const json&) :
+        StatusEffect("vulnerable", "Vulnerable", "i_intent_none", Kind::Duration, amount) {}
+
+    std::string get_description() const override {
+        return "Take 50% more damage from attacks";
+    }
+};
+
+class Weak: public StatusEffect {
+public:
+    Weak(int32_t amount, const json&) :
+        StatusEffect("weak", "Weak", "i_weak", Kind::Duration, amount) {}
+
+    std::string get_description() const override {
+        return "Deal 25% less damage";
+    }
+};
+
+class Strength: public StatusEffect {
+public:
+    Strength(int32_t amount, const json&) :
+        StatusEffect("strength", "Strength", "i_intent_attack", Kind::Intensity, amount) {}
+
+    std::string get_description() const override {
+        return TextFormat("Deal %i more damage", m_amount);
+    }
+};
+
+class Exploding: public StatusEffect {
+private:
+    int32_t m_damage;
+
+public:
+    Exploding(int32_t amount, const json& params) :
+        StatusEffect("exploding", "Exploding", "i_exploding", Kind::Duration, amount),
+        m_damage(params.at("damage").get<int32_t>()) {}
+
+    std::string get_description() const override {
+        return TextFormat(
+            "Explodes in %i %s, dealing %i damage to you and itself",
+            m_amount,
+            (m_amount == 1) ? "turn" : "turns",
+            m_damage
+        );
+    }
+
+    void on_expired(SequenceEffect& sequence) override {
+        Actor* owner = m_owner;
+        if (owner == nullptr || owner->m_combat_context == nullptr) {
+            return;
+        }
+
+        Actor* player = owner->m_combat_context->player;
+        const float damage = static_cast<float>(m_damage);
+
+        sequence
+            .add(new CallbackEffect([player, owner, damage]() {
+                Audio::get().play_sound("explosion");
+                player->take_damage(damage);
+                owner->take_damage(damage);
+            }))
+            ->add(new WaitEffect(0.5f));
+    }
+};
+
+class DemonMask: public StatusEffect {
+public:
+    DemonMask(int32_t amount, const json&) :
+        StatusEffect("demon_mask", "Demon Mask", "ca_demon_mask", Kind::Intensity, amount) {}
+
+    std::string get_description() const override {
+        return TextFormat("At the start of your turn, gain %i strength", m_amount);
+    }
+
+    void on_start_of_turn(SequenceEffect& sequence) override {
+        Actor* owner = m_owner;
+        if (owner == nullptr) {
+            return;
+        }
+
+        const int32_t strength = m_amount;
+
+        sequence
+            .add(new CallbackEffect([owner, strength]() {
+                Audio::get().play_sound("demon_mask");
+                owner->add_status_effect(StatusEffect::create("strength", strength));
+            }))
+            ->add(new WaitEffect(0.35f));
+    }
+};
+
+class WallOfFire: public StatusEffect {
+public:
+    WallOfFire(int32_t amount, const json&) :
+        StatusEffect("wall_of_fire", "Wall of Fire", "ca_wall_of_fire", Kind::Intensity, amount) {}
+
+    float get_effective_damage() const {
+        const float base = static_cast<float>(m_amount);
+        return m_owner ? m_owner->calculate_damage_dealt(base) : base;
+    }
+
+    std::string get_description() const override {
+        return TextFormat(
+            "At the end of your turn, deal %i damage to all enemies",
+            static_cast<int32_t>(this->get_effective_damage())
+        );
+    }
+
+    int32_t get_display_number() const override {
+        return static_cast<int32_t>(this->get_effective_damage());
+    }
+
+    void on_end_of_turn(SequenceEffect& sequence) override {
+        Actor* owner = m_owner;
+        if (owner == nullptr || owner->m_combat_context == nullptr) {
+            return;
+        }
+
+        const float damage = static_cast<float>(m_amount);
+
+        sequence
+            .add(new CallbackEffect([owner, damage]() {
+                Audio::get().play_sound("explosion");
+
+                for (auto enemy : *(owner->m_combat_context->enemies)) {
+                    enemy->take_damage(owner->calculate_damage_dealt(damage));
+                }
+            }))
+            ->add(new WaitEffect(0.35f));
+    }
+};
+
+struct StatusEffectEntry {
+    const char* id;
+    StatusEffect* (*constructor)(int32_t amount, const json& params);
+};
+
+template<typename T>
+StatusEffect* construct_status_effect(int32_t amount, const json& params) {
+    return new T(amount, params);
+}
+
+const StatusEffectEntry STATUS_EFFECT_TABLE[] = {
+    {"vulnerable", &construct_status_effect<Vulnerable>},
+    {"weak", &construct_status_effect<Weak>},
+    {"strength", &construct_status_effect<Strength>},
+    {"exploding", &construct_status_effect<Exploding>},
+    {"demon_mask", &construct_status_effect<DemonMask>},
+    {"wall_of_fire", &construct_status_effect<WallOfFire>},
+};
+
+constexpr size_t STATUS_EFFECT_COUNT = sizeof(STATUS_EFFECT_TABLE) / sizeof(STATUS_EFFECT_TABLE[0]);
+
+const StatusEffectEntry* find_entry(const std::string& id) {
+    for (size_t i = 0; i < STATUS_EFFECT_COUNT; ++i) {
+        if (id == STATUS_EFFECT_TABLE[i].id) {
+            return &STATUS_EFFECT_TABLE[i];
+        }
+    }
+    return nullptr;
+}
+
+} // namespace
+
 // ============================================================================
 // StatusEffect
 // ============================================================================
 
-StatusEffect::StatusEffect(std::string type, int32_t turns_remaining) :
-    m_type(type),
-    m_turns_remaining(turns_remaining) {}
+StatusEffect* StatusEffect::create(const std::string& id, int32_t amount, const json& params) {
+    const StatusEffectEntry* entry = find_entry(id);
+    return entry ? entry->constructor(amount, params) : nullptr;
+}
 
-void StatusEffect::stack(const StatusEffect& other) {
-    if (m_turns_remaining != INFINITE_TURNS && other.m_turns_remaining != INFINITE_TURNS) {
-        m_turns_remaining += other.m_turns_remaining;
-    } else {
-        m_turns_remaining = INFINITE_TURNS;
+StatusEffect* StatusEffect::from_json(const json& spec) {
+    const std::string id = spec.at("effect").get<std::string>();
+
+    const StatusEffectEntry* entry = find_entry(id);
+    if (entry == nullptr) {
+        throw std::runtime_error("unknown status effect '" + id + "'");
     }
+
+    return entry->constructor(spec.value("amount", 1), spec);
+}
+
+bool StatusEffect::exists(const std::string& id) {
+    return find_entry(id) != nullptr;
+}
+
+std::vector<std::string> StatusEffect::all_ids() {
+    std::vector<std::string> ids;
+    for (size_t i = 0; i < STATUS_EFFECT_COUNT; ++i) {
+        ids.push_back(STATUS_EFFECT_TABLE[i].id);
+    }
+    return ids;
 }
 
 void StatusEffect::tick() {
-    if (m_turns_remaining != INFINITE_TURNS && m_turns_remaining > 0) {
-        --m_turns_remaining;
+    if (m_kind == Kind::Duration && m_amount > 0) {
+        --m_amount;
     }
 }
 
 bool StatusEffect::is_expired() const {
-    return m_turns_remaining != INFINITE_TURNS && m_turns_remaining <= 0;
-}
-
-// ============================================================================
-// Vulnerable
-// ============================================================================
-
-Vulnerable::Vulnerable(int32_t turns) : StatusEffect("vulnerable", turns) {}
-
-StatusEffectTooltipData Vulnerable::get_tooltip_data() const {
-    return {"Vulnerable", "Take 50% more damage from attacks", "i_intent_none"};
-}
-
-float Vulnerable::modify_damage_taken(float damage) const {
-    return std::floor(damage * DAMAGE_MULTIPLIER);
-}
-
-// ============================================================================
-// Weak
-// ============================================================================
-
-Weak::Weak(int32_t turns) : StatusEffect("weak", turns) {}
-
-StatusEffectTooltipData Weak::get_tooltip_data() const {
-    return {"Weak", "Deal 25% less damage", "i_weak"};
-}
-
-float Weak::modify_damage_dealt(float damage) const {
-    return std::floor(damage * DAMAGE_MULTIPLIER);
-}
-
-// ============================================================================
-// Strength
-// ============================================================================
-
-Strength::Strength(int32_t amount) : StatusEffect("strength"), m_amount(amount) {}
-
-StatusEffectTooltipData Strength::get_tooltip_data() const {
-    return {"Strength", TextFormat("Deal %i more damage", m_amount), "i_intent_attack"};
-}
-
-int32_t Strength::get_display_number() const {
-    return m_amount;
-}
-
-void Strength::stack(const StatusEffect& other) {
-    m_amount += static_cast<const Strength&>(other).m_amount;
-}
-
-float Strength::modify_damage_dealt(float damage) const {
-    return std::max(0.0f, damage + static_cast<float>(m_amount));
-}
-
-bool Strength::is_expired() const {
-    return m_amount == 0;
-}
-
-// ============================================================================
-// Exploding
-// ============================================================================
-
-Exploding::Exploding(int32_t turns, int32_t damage) :
-    StatusEffect("exploding", turns),
-    m_damage(damage) {}
-
-StatusEffectTooltipData Exploding::get_tooltip_data() const {
-    return {
-        "Exploding",
-        TextFormat(
-            "Explodes in %i %s, dealing %i damage to you and itself",
-            m_turns_remaining,
-            m_turns_remaining == 1 ? "turn" : "turns",
-            m_damage
-        ),
-        "i_exploding"
-    };
-}
-
-void Exploding::on_expired(SequenceEffect& sequence) {
-    Actor* owner_ptr = m_owner;
-    if (!owner_ptr) {
-        return;
-    }
-
-    CombatContext* context = owner_ptr->m_combat_context;
-    if (!context) {
-        return;
-    }
-
-    Actor* player = context->player;
-    const float damage = static_cast<float>(m_damage);
-
-    sequence
-        .add(new CallbackEffect([player, owner_ptr, damage]() {
-            Audio::get().play_sound("explosion");
-            player->take_damage(damage);
-            owner_ptr->take_damage(damage);
-        }))
-        ->add(new WaitEffect(0.5f));
-}
-
-// ============================================================================
-// DemonMask
-// ============================================================================
-
-DemonMask::DemonMask(int32_t strength) :
-    StatusEffect("demon_mask"),
-    m_strength_per_turn(strength) {}
-
-StatusEffectTooltipData DemonMask::get_tooltip_data() const {
-    return {
-        "Demon Mask",
-        TextFormat("At the start of your turn, gain %i strength", m_strength_per_turn),
-        "ca_demon_mask"
-    };
-}
-
-int32_t DemonMask::get_display_number() const {
-    return m_strength_per_turn;
-}
-
-void DemonMask::stack(const StatusEffect& other) {
-    m_strength_per_turn += static_cast<const DemonMask&>(other).m_strength_per_turn;
-}
-
-void DemonMask::on_start_of_turn(SequenceEffect& sequence) {
-    Actor* owner_ptr = m_owner;
-    if (!owner_ptr) {
-        return;
-    }
-
-    const float strength = static_cast<float>(m_strength_per_turn);
-
-    sequence
-        .add(new CallbackEffect([owner_ptr, strength]() {
-            Audio::get().play_sound("demon_mask");
-            owner_ptr->add_status_effect(new Strength(strength));
-        }))
-        ->add(new WaitEffect(0.35f));
-}
-
-// ============================================================================
-// WallOfFire
-// ============================================================================
-
-WallOfFire::WallOfFire(float damage) : StatusEffect("wall_of_fire"), m_damage_per_turn(damage) {}
-
-float WallOfFire::get_effective_damage() const {
-    return m_owner ? m_owner->calculate_damage_dealt(m_damage_per_turn) : m_damage_per_turn;
-}
-
-int32_t WallOfFire::get_display_number() const {
-    return static_cast<int32_t>(this->get_effective_damage());
-}
-
-StatusEffectTooltipData WallOfFire::get_tooltip_data() const {
-    return {
-        "Wall of Fire",
-        TextFormat(
-            "At the end of your turn, deal %i damage to all enemies",
-            static_cast<int32_t>(this->get_effective_damage())
-        ),
-        "ca_wall_of_fire"
-    };
-}
-
-void WallOfFire::stack(const StatusEffect& other) {
-    m_damage_per_turn += static_cast<const WallOfFire&>(other).m_damage_per_turn;
-}
-
-void WallOfFire::on_end_of_turn(SequenceEffect& sequence) {
-    Actor* owner_ptr = m_owner;
-    if (!owner_ptr) {
-        return;
-    }
-
-    const float damage = static_cast<float>(m_damage_per_turn);
-
-    sequence
-        .add(new CallbackEffect([owner_ptr, damage]() {
-            Audio::get().play_sound("explosion");
-
-            for (auto enemy : *(owner_ptr->m_combat_context->enemies)) {
-                enemy->take_damage(owner_ptr->calculate_damage_dealt(damage));
-            }
-        }))
-        ->add(new WaitEffect(0.35f));
+    return (m_kind == Kind::Duration) ? (m_amount <= 0) : (m_amount == 0);
 }

@@ -1,7 +1,11 @@
 #pragma once
 
+#include <nlohmann/json.hpp>
+
 #include <cstdint>
+#include <memory>
 #include <string>
+#include <vector>
 
 #include "raylib.h"
 
@@ -19,109 +23,33 @@ struct Intent {
     std::string get_tooltip_header() const;
 };
 
-// One thing an actor can do on its turn
-// An enemy owns a list of them and cycles through the list, one per turn
-class Action {
-public:
-    virtual ~Action() {}
+struct ActionStep {
+    enum class Type { Attack, Defend, Apply };
+    enum class Target { Self, Target };
 
-    virtual Intent get_intent(const Actor* owner, const Actor* target) const = 0;
-    virtual std::string get_description(const Actor* owner, const Actor* target) const = 0;
+    Type type = Type::Attack;
+
+    float amount = 0.0f; // Attack: damage per hit; Defend: defense gained
+    uint32_t hits = 1; // Attack only
+
+    std::vector<nlohmann::json> effects;
+    Target target = Target::Target; // Apply only
+};
+
+class Action {
+private:
+    std::vector<ActionStep> m_steps;
+    Intent::Type m_intent_type = Intent::Type::Unknown;
+
+public:
+    static std::shared_ptr<const Action> from_json(const nlohmann::json& data);
+
+    Intent get_intent(const Actor* owner, const Actor* target) const;
+    std::string get_description(const Actor* owner, const Actor* target) const;
 
     void perform(Actor* owner, Actor* target) const;
 
-protected:
-    virtual void build(SequenceEffect* sequence, Actor* owner, Actor* target) const = 0;
-};
-
-class AttackAction: public Action {
 private:
-    float m_damage;
-
-public:
-    explicit AttackAction(float damage) : m_damage(damage) {}
-
-    Intent get_intent(const Actor* owner, const Actor* target) const override;
-    std::string get_description(const Actor* owner, const Actor* target) const override;
-
-protected:
-    void build(SequenceEffect* sequence, Actor* owner, Actor* target) const override;
-};
-
-class MultiAttackAction: public Action {
-private:
-    float m_damage;
-    uint32_t m_attacks;
-
-public:
-    explicit MultiAttackAction(float damage, uint32_t attacks) :
-        m_damage(damage),
-        m_attacks(attacks) {}
-
-    Intent get_intent(const Actor* owner, const Actor* target) const override;
-    std::string get_description(const Actor* owner, const Actor* target) const override;
-
-protected:
-    void build(SequenceEffect* sequence, Actor* owner, Actor* target) const override;
-};
-
-class DefendAction: public Action {
-private:
-    float m_defense;
-
-public:
-    explicit DefendAction(float defense) : m_defense(defense) {}
-
-    Intent get_intent(const Actor* owner, const Actor* target) const override;
-    std::string get_description(const Actor* owner, const Actor* target) const override;
-
-protected:
-    void build(SequenceEffect* sequence, Actor* owner, Actor* target) const override;
-};
-
-class StrengthAction: public Action {
-private:
-    int32_t m_strength;
-    float m_defense;
-
-public:
-    explicit StrengthAction(int32_t strength, float defense = 0.0f) :
-        m_strength(strength),
-        m_defense(defense) {}
-
-    Intent get_intent(const Actor* owner, const Actor* target) const override;
-    std::string get_description(const Actor* owner, const Actor* target) const override;
-
-protected:
-    void build(SequenceEffect* sequence, Actor* owner, Actor* target) const override;
-};
-
-class VulnAction: public Action {
-private:
-    uint32_t m_turns;
-    float m_damage;
-
-public:
-    explicit VulnAction(uint32_t turns, float damage = 0.0f) : m_turns(turns), m_damage(damage) {}
-
-    Intent get_intent(const Actor* owner, const Actor* target) const override;
-    std::string get_description(const Actor* owner, const Actor* target) const override;
-
-protected:
-    void build(SequenceEffect* sequence, Actor* owner, Actor* target) const override;
-};
-
-class WeakAction: public Action {
-private:
-    uint32_t m_turns;
-    float m_damage;
-
-public:
-    explicit WeakAction(uint32_t turns, float damage = 0.0f) : m_turns(turns), m_damage(damage) {}
-
-    Intent get_intent(const Actor* owner, const Actor* target) const override;
-    std::string get_description(const Actor* owner, const Actor* target) const override;
-
-protected:
-    void build(SequenceEffect* sequence, Actor* owner, Actor* target) const override;
+    const ActionStep* get_first_attack() const;
+    Intent::Type infer_intent_type() const;
 };

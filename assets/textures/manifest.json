@@ -1,4 +1,5 @@
 {
+    "title": { "path": "title.png" },
     "bg_cave": { "path": "bg/cave.png" },
     "bg_main_menu": { "path": "bg/main-menu.png" },
     "bg_map": { "path": "bg/map.png" },
@@ -117,5 +118,7 @@
     "r_ruby": { "path": "relics/ruby.png" },
     "r_sapphire": { "path": "relics/sapphire.png" },
     "r_barbell": { "path": "relics/barbell.png" },
-    "r_anchor": { "path": "relics/anchor.png" }
+    "r_anchor": { "path": "relics/anchor.png" },
+    "r_giant_coin": { "path": "icons/gold.png" },
+    "r_lantern": { "path": "relics/lantern.png" }
 }

@@ -11,8 +11,8 @@ public:
     std::unordered_map<std::string, std::unique_ptr<TextureAsset>> m_textures;
     std::unordered_map<std::string, Font> m_fonts;
 
-    std::unordered_map<std::string, Music> m_music;
-    std::unordered_map<std::string, Sound> m_sounds;
+    std::unordered_map<std::string, std::pair<Music, float>> m_music;
+    std::unordered_map<std::string, std::pair<Sound, float>> m_sounds;
 
 public:
     static AssetManager& get() {
@@ -41,12 +41,12 @@ public:
         return m_fonts.at(alias);
     }
 
-    const Music& get_music(const std::string& alias) const {
+    const std::pair<Music, float>& get_music(const std::string& alias) const {
         return m_music.at(alias);
     }
 
     const Sound& get_sound(const std::string& alias) const {
-        return m_sounds.at(alias);
+        return m_sounds.at(alias).first;
     }
 
 private:

@@ -1,124 +1,73 @@
 #pragma once
 
+#include <nlohmann/json.hpp>
+
 #include <cstdint>
 #include <string>
-
-struct StatusEffectTooltipData {
-    std::string display_name;
-    std::string description;
-    std::string texture;
-};
+#include <vector>
 
 class Actor;
 class SequenceEffect;
 
 class StatusEffect {
 public:
-    static constexpr int32_t INFINITE_TURNS = -1;
+    enum class Kind { Duration, Intensity };
 
 public:
-    std::string m_type;
-    int32_t m_turns_remaining;
-    Actor* m_owner = nullptr;
+    std::string m_id;
+    std::string m_display_name;
+    std::string m_texture;
+    Kind m_kind;
+    int32_t m_amount;
+    Actor* m_owner = nullptr; // Set by Actor::add_status_effect
 
 public:
-    explicit StatusEffect(std::string type, int32_t turns_remaining = INFINITE_TURNS);
+    static StatusEffect* create(
+        const std::string& id,
+        int32_t amount,
+        const nlohmann::json& params = nlohmann::json::object()
+    );
+
+    // {"effect": id, "amount": n, ...extra params}
+    static StatusEffect* from_json(const nlohmann::json& spec);
+
+    static bool exists(const std::string& id);
+    static std::vector<std::string> all_ids();
+
+    StatusEffect(
+        const std::string& id,
+        const std::string& display_name,
+        const std::string& texture,
+        Kind kind,
+        int32_t amount
+    ) :
+        m_id(id),
+        m_display_name(display_name),
+        m_texture(texture),
+        m_kind(kind),
+        m_amount(amount) {}
 
     virtual ~StatusEffect() {}
 
-    virtual StatusEffectTooltipData get_tooltip_data() const = 0;
+    // Tooltip text; may depend on the current amount or the owner
+    virtual std::string get_description() const = 0;
 
+    // The number drawn on the icon
     virtual int32_t get_display_number() const {
-        return m_turns_remaining;
-    };
+        return m_amount;
+    }
 
-    virtual void stack(const StatusEffect& other);
+    virtual void stack(const StatusEffect& other) {
+        m_amount += other.m_amount;
+    }
 
+    // Called at the end of the owner's turn
     void tick();
-    virtual void on_start_of_turn(SequenceEffect&) {};
-    virtual void on_end_of_turn(SequenceEffect&) {};
-    virtual bool is_expired() const;
+    bool is_expired() const;
 
-    virtual void on_expired(SequenceEffect&) {};
-};
+    virtual void on_start_of_turn(SequenceEffect&) {}
 
-class Vulnerable: public StatusEffect {
-public:
-    static constexpr float DAMAGE_MULTIPLIER = 1.5f;
+    virtual void on_end_of_turn(SequenceEffect&) {}
 
-public:
-    explicit Vulnerable(int32_t turns);
-
-    StatusEffectTooltipData get_tooltip_data() const override;
-    float modify_damage_taken(float damage) const;
-};
-
-class Weak: public StatusEffect {
-public:
-    static constexpr float DAMAGE_MULTIPLIER = 0.75f;
-
-public:
-    explicit Weak(int32_t turns);
-
-    StatusEffectTooltipData get_tooltip_data() const override;
-    float modify_damage_dealt(float damage) const;
-};
-
-class Strength: public StatusEffect {
-public:
-    int32_t m_amount;
-
-public:
-    explicit Strength(int32_t amount);
-
-    StatusEffectTooltipData get_tooltip_data() const override;
-    int32_t get_display_number() const override;
-
-    void stack(const StatusEffect& other) override;
-    float modify_damage_dealt(float damage) const;
-    bool is_expired() const override;
-};
-
-class Exploding: public StatusEffect {
-public:
-    int32_t m_damage;
-
-public:
-    explicit Exploding(int32_t turns, int32_t damage);
-
-    StatusEffectTooltipData get_tooltip_data() const override;
-
-    virtual void on_expired(SequenceEffect& sequence) override;
-};
-
-class DemonMask: public StatusEffect {
-public:
-    int32_t m_strength_per_turn;
-
-public:
-    explicit DemonMask(int32_t strength);
-
-    StatusEffectTooltipData get_tooltip_data() const override;
-    int32_t get_display_number() const override;
-
-    void stack(const StatusEffect& other) override;
-    void on_start_of_turn(SequenceEffect&) override;
-};
-
-class WallOfFire: public StatusEffect {
-public:
-    float m_damage_per_turn;
-
-public:
-    explicit WallOfFire(float damage);
-
-    // What it deals each turn after the owner's modifiers (Strength...). This is what the icon
-    // and the tooltip show. Each enemy's own Vulnerable is applied on top when it is hit.
-    float get_effective_damage() const;
-
-    StatusEffectTooltipData get_tooltip_data() const override;
-    int32_t get_display_number() const override;
-
-    void stack(const StatusEffect& other) override;
-    void on_end_of_turn(SequenceEffect&) override;
+    virtual void on_expired(SequenceEffect&) {}
 };

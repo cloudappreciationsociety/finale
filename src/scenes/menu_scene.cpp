@@ -5,6 +5,10 @@
 #include "ui/ui.h"
 
 MainMenuScene::MainMenuScene() : Scene(SceneId::MainMenu) {
+    m_title.set_position({constants::SCREEN_CENTER.x, constants::SCREEN_HEIGHT * 0.35f})
+        .set_size({1100.0f, 400.0f})
+        .set_texture("title");
+
     m_play_button.set_position({constants::SCREEN_CENTER.x, constants::SCREEN_HEIGHT * 0.65f})
         .set_size({250.0f, 75.0f})
         .set_texture("ui_generic_btn");
@@ -50,6 +54,7 @@ void MainMenuScene::update(float) {
 }
 
 void MainMenuScene::render_ui() const {
+    m_title.render();
     m_play_button.render();
     m_tutorial_button.render();
     m_quit_button.render();

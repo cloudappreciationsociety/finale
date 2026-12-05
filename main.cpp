@@ -15,6 +15,7 @@
 #include "constants.h"
 #include "effects/effect_player.h"
 #include "game_state.h"
+#include "room.h"
 #include "shader_program.h"
 #include "ui/ui_manager.h"
 
@@ -29,7 +30,7 @@ float g_previous_timestamp_sec = 0.0f;
 
 void initialize() {
     SetTraceLogLevel(LOG_WARNING);
-    InitWindow(constants::SCREEN_WIDTH, constants::SCREEN_HEIGHT, "Final");
+    InitWindow(constants::SCREEN_WIDTH, constants::SCREEN_HEIGHT, "Free of That Blasted Tower");
     SetTargetFPS(constants::TARGET_FPS);
     InitAudioDevice();
 
@@ -53,6 +54,17 @@ void initialize() {
     // Card data
     if (!Card::load_card_defs("resources/cards.json")) {
         std::cerr << "Failed to load card definitions.\n";
+        std::exit(EXIT_FAILURE);
+    }
+
+    // Enemies and rooms
+    if (!Enemy::load_definitions("resources/enemies.json")) {
+        std::cerr << "Failed to load enemy definitions.\n";
+        std::exit(EXIT_FAILURE);
+    }
+
+    if (!Room::load_definitions("resources/rooms.json")) {
+        std::cerr << "Failed to load room definitions.\n";
         std::exit(EXIT_FAILURE);
     }
 
@@ -100,6 +112,10 @@ void update() {
 }
 
 void render() {
+    g_shader.set_float("hit_health_ratio", g_game_state->m_player->m_hit_health_ratio);
+    g_shader.set_float("time_since_hit", g_game_state->m_player->m_time_since_hit);
+    g_shader.set_vector2("resolution", constants::SCREEN_SIZE);
+
     BeginDrawing();
     BeginMode2D(g_camera);
 

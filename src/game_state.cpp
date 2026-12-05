@@ -60,6 +60,8 @@ void GameState::switch_scene() {
         m_current_scene->shutdown();
     }
 
+    m_player->reset_shader_params();
+
     switch (next_scene_id) {
         case (SceneId::Combat):
         case (SceneId::EliteCombat):
@@ -74,9 +76,10 @@ void GameState::switch_scene() {
                 room_type = RoomType::Boss;
             }
 
-            auto room_id = CombatScene::get_random_room(room_type);
-
-            combat_scene->load_room(room_type, room_id);
+            const std::string room_id = Room::get_random_id(room_type);
+            if (!combat_scene->load_room(room_id)) {
+                std::cerr << "No room to load for this combat.\n";
+            }
             combat_scene->set_deck(m_deck);
             combat_scene->m_player = m_player.get();
 

@@ -10,7 +10,7 @@ public:
         Relic("barbell", "Barbell", "At the start of each combat, gain 1 strength", "r_barbell") {}
 
     void on_combat_start(CombatContext& context) override {
-        context.player->add_status_effect(new Strength(1));
+        context.player->add_status_effect(StatusEffect::create("strength", 1));
     }
 };
 
@@ -41,7 +41,7 @@ public:
 
     void on_combat_start(CombatContext& context) override {
         for (auto enemy : *context.enemies) {
-            enemy->add_status_effect(new Strength(1));
+            enemy->add_status_effect(StatusEffect::create("strength", 1));
         }
     }
 };
@@ -73,6 +73,24 @@ public:
     }
 };
 
+class GiantCoin: public Relic {
+public:
+    GiantCoin() : Relic("giant_coin", "Giant Coin", "On pickup, gain 300 gold.", "r_giant_coin") {}
+
+    void on_pickup(Player& player) override {
+        player.m_gold += 300;
+    }
+};
+
+class Lantern: public Relic {
+public:
+    Lantern() : Relic("lantern", "Lantern", "Gain 2 extra mana on your first turn.", "r_lantern") {}
+
+    void on_combat_start(CombatContext& context) override {
+        context.player->m_mana += 2;
+    }
+};
+
 struct RelicEntry {
     const char* id;
     Relic* (*constructor)();
@@ -89,7 +107,9 @@ static const RelicEntry RELIC_TABLE[] = {
     {"healthy_apple", &construct_relic<HealthyApple>},
     {"ruby", &construct_relic<Ruby>},
     {"sapphire", &construct_relic<Sapphire>},
-    {"anchor", &construct_relic<Anchor>}
+    {"anchor", &construct_relic<Anchor>},
+    {"giant_coin", &construct_relic<GiantCoin>},
+    {"lantern", &construct_relic<Lantern>}
 };
 
 static constexpr size_t RELIC_COUNT = sizeof(RELIC_TABLE) / sizeof(RELIC_TABLE[0]);

@@ -35,5 +35,11 @@
         "type": "music",
         "path": "music/moon.mp3",
         "volume": 0.35
+    },
+
+    "music_enemy": { 
+        "type": "music",
+        "path": "music/bloodline.mp3",
+        "volume": 0.35
     }
 }

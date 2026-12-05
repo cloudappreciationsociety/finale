@@ -251,14 +251,12 @@ bool AssetManager::load_audio(const std::string& manifest_file_path) {
 
             if (type == "music") {
                 Music music = LoadMusicStream(audio_path.c_str());
-                SetMusicVolume(music, volume);
 
-                m_music.emplace(audio_alias, music);
+                m_music.emplace(audio_alias, std::pair<Music, float> {music, volume});
             } else {
                 Sound sound = LoadSound(audio_path.c_str());
-                SetSoundVolume(sound, volume);
 
-                m_sounds.emplace(audio_alias, sound);
+                m_sounds.emplace(audio_alias, std::pair<Sound, float> {sound, volume});
             }
         }
 
@@ -282,12 +280,12 @@ void AssetManager::shutdown() {
     m_textures.clear();
 
     for (auto& pair : m_sounds) {
-        UnloadSound(pair.second);
+        UnloadSound(pair.second.first);
     }
     m_sounds.clear();
 
     for (auto& pair : m_music) {
-        UnloadMusicStream(pair.second);
+        UnloadMusicStream(pair.second.first);
     }
     m_music.clear();
 }
