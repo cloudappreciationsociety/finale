@@ -18,9 +18,11 @@ static void generate_starter_deck(std::vector<std::unique_ptr<Card>>& deck) {
         deck.push_back(std::unique_ptr<Card>(new Card("fireball")));
     }
 
-    for (int32_t i = 0; i <= 4; ++i) {
+    for (int32_t i = 0; i <= 3; ++i) {
         deck.push_back(std::unique_ptr<Card>(new Card("ice_shield")));
     }
+
+    deck.push_back(std::unique_ptr<Card>(new Card("combustion")));
 }
 
 GameState::GameState() : m_player(new Player), m_topbar(m_player.get()) {
@@ -105,6 +107,7 @@ void GameState::switch_scene() {
         case (SceneId::Rest): {
             RestScene* rest_scene = dynamic_cast<RestScene*>(m_scenes.at(SceneId::Rest).get());
             rest_scene->m_player = m_player.get();
+            rest_scene->m_deck = &m_deck;
 
             m_current_scene = rest_scene;
             break;
@@ -132,6 +135,10 @@ void GameState::switch_scene() {
 void GameState::update(float delta_time) {
     if (m_current_scene) {
         m_current_scene->update(delta_time);
+
+        if (m_current_scene->m_should_quit) {
+            m_should_quit = true;
+        }
     }
 
     SceneId next_scene_id = this->get_next_scene_id();

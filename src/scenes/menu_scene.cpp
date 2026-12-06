@@ -48,6 +48,10 @@ void MainMenuScene::update(float) {
     m_tutorial_button.update(true);
     m_quit_button.update(true);
 
+    if (m_quit_button.m_is_pressed) {
+        m_should_quit = true;
+    }
+
     if (m_play_button.m_is_pressed) {
         m_next_scene_id = SceneId::Map;
     }
@@ -100,6 +104,10 @@ void WinScene::update(float) {
     }
 
     m_quit_button.update(true);
+
+    if (m_quit_button.m_is_pressed) {
+        m_should_quit = true;
+    }
 
     if (m_main_menu_button.m_is_pressed) {
         m_next_scene_id = SceneId::MainMenu;
@@ -159,6 +167,10 @@ void LoseScene::update(float) {
     }
 
     m_quit_button.update(true);
+
+    if (m_quit_button.m_is_pressed) {
+        m_should_quit = true;
+    }
 
     if (m_main_menu_button.m_is_pressed) {
         m_next_scene_id = SceneId::MainMenu;

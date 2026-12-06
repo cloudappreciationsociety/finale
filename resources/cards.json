@@ -197,7 +197,65 @@
         "target_type": "single",
 
         "properties": {
-            "strength": 4
+            "strength": 3
         }
+    },
+    "ice_tome": {
+        "cost": 2,
+        "display_name": "Ice Tome",
+        "art": "ca_ice_tome",
+        "description": "Gain ${defense} defense. Draw ${draw} cards.",
+        "type": "skill",
+        "element": "ice",
+
+        "properties": {
+            "defense": 11,
+            "draw": 2
+        }
+    },
+    "frost_armor": {
+        "cost": 1,
+        "display_name": "Frost Armor",
+        "art": "ca_frost_armor",
+        "description": "At the end of your turn, gain ${defense} defense.",
+        "type": "power",
+        "element": "ice",
+
+        "properties": {
+            "defense": 4
+        }
+    },
+    "crystallize": {
+        "cost": 3,
+        "display_name": "Crystallize",
+        "art": "ca_crystallize",
+        "description": "Defense is no longer removed at the start of your turn.",
+        "type": "power",
+        "element": "ice"
+    },
+    "snowball": {
+        "cost": 0,
+        "display_name": "Snowball",
+        "art": "ca_snowball",
+        "description": "Deal damage equal to your defense.",
+        "type": "attack",
+        "element": "ice",
+        "target_type": "single"
+    },
+    "clone_shield": {
+        "cost": 2,
+        "display_name": "Thick Skin",
+        "art": "ca_clone_shield",
+        "description": "Double your defense.",
+        "type": "skill",
+        "element": "ice"
+    },
+    "backpack": {
+        "cost": 1,
+        "display_name": "Backpack",
+        "art": "ca_backpack",
+        "description": "Gain defense equal to the number of cards in your discard pile.",
+        "type": "skill",
+        "element": "ice"
     }
 }

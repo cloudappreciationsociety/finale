@@ -14,6 +14,7 @@ protected:
 public:
     SceneId m_id = SceneId::None;
     SceneId m_next_scene_id = SceneId::NoScene;
+    bool m_should_quit = false;
 
 public:
     Scene(SceneId id);

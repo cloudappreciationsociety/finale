@@ -119,6 +119,12 @@
     "ca_frost_wave": { "path": "card_art/frost-wave.png" },
     "ca_twin_fireball": { "path": "card_art/twin-fireball.png" },
     "ca_fight": { "path": "card_art/fight.png" },
+    "ca_ice_tome": { "path": "card_art/ice-tome.png" },
+    "ca_frost_armor": { "path": "card_art/frost-armor.png" },
+    "ca_crystallize": { "path": "card_art/crystallize.png" },
+    "ca_snowball": { "path": "card_art/snowball.png" },
+    "ca_clone_shield": { "path": "card_art/clone-shield.png" },
+    "ca_backpack": { "path": "card_art/backpack.png" },
 
     "r_healthy_apple": { "path": "relics/healthy-apple.png" },
     "r_ruby": { "path": "relics/ruby.png" },

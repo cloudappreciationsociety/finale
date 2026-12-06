@@ -100,6 +100,9 @@ void update() {
         Entity::purge();
 
         g_game_state->update(constants::FIXED_TIMESTEP);
+        if (g_game_state->m_should_quit) {
+            g_app_status = AppStatus::TERMINATED;
+        }
 
         ui::Manager::get().update(constants::FIXED_TIMESTEP);
 

@@ -88,6 +88,7 @@ void MerchantScene::initialize() {
     Scene::initialize();
 
     this->load_background("bg_merchant");
+    Audio::get().play_music("music_shop");
 
     m_hovered_offer = -1;
     m_is_mana_sold = false;
@@ -213,6 +214,8 @@ void MerchantScene::render_ui() const {
 }
 
 void MerchantScene::shutdown() {
+    Audio::get().stop_active_music();
+
     ui::Manager::get().clear();
     m_mana_button = nullptr;
     m_proceed_button = nullptr;

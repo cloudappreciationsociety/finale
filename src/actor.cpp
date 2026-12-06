@@ -249,7 +249,9 @@ void Actor::on_start_of_turn() {
     }
 
     // Remove defense
-    m_defense = 0.0f;
+    if (!this->has_status_effect("crystallize")) {
+        m_defense = 0.0f;
+    }
 
     if (sequence->effect_count() > 0) {
         EffectPlayer::get().enqueue(sequence);
@@ -343,7 +345,12 @@ void Actor::add_status_effect(StatusEffect* effect) {
         return;
     }
 
+    if (!this->is_alive()) {
+        return;
+    }
+
     std::unique_ptr<StatusEffect> owned(effect);
+    this->play_add_status_effect(effect);
 
     if (StatusEffect* existing = this->get_status_effect(effect->m_id)) {
         existing->stack(*effect);
@@ -352,7 +359,6 @@ void Actor::add_status_effect(StatusEffect* effect) {
 
     effect->m_owner = this;
 
-    this->play_add_status_effect(effect);
     m_status_effects.push_back(std::move(owned));
 }
 

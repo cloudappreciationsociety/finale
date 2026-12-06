@@ -178,6 +178,42 @@ public:
     }
 };
 
+class FrostArmor: public StatusEffect {
+public:
+    FrostArmor(int32_t amount, const json&) :
+        StatusEffect("frost_armor", "Frost Armor", "ca_frost_armor", Kind::Intensity, amount) {}
+
+    std::string get_description() const override {
+        return TextFormat(
+            "At the end of your turn, gain %i defense",
+            static_cast<int32_t>(m_amount)
+        );
+    }
+
+    void on_end_of_turn(SequenceEffect& sequence) override {
+        Actor* owner = m_owner;
+        if (owner == nullptr || owner->m_combat_context == nullptr) {
+            return;
+        }
+
+        const float defense = static_cast<float>(m_amount);
+
+        sequence.add(
+                    new CallbackEffect([owner, defense]() { owner->gain_defense(defense); })
+        )->add(new WaitEffect(0.35f));
+    }
+};
+
+class Crystallize: public StatusEffect {
+public:
+    Crystallize(int32_t amount, const json&) :
+        StatusEffect("crystallize", "Crystallize", "ca_crystallize", Kind::Intensity, amount) {}
+
+    std::string get_description() const override {
+        return TextFormat("Defense is no longer removed at start of turn");
+    }
+};
+
 struct StatusEffectEntry {
     const char* id;
     StatusEffect* (*constructor)(int32_t amount, const json& params);
@@ -195,7 +231,9 @@ const StatusEffectEntry STATUS_EFFECT_TABLE[] = {
     {"exploding", &construct_status_effect<Exploding>},
     {"demon_mask", &construct_status_effect<DemonMask>},
     {"wall_of_fire", &construct_status_effect<WallOfFire>},
-    {"mana_well", &construct_status_effect<ManaWell>}
+    {"mana_well", &construct_status_effect<ManaWell>},
+    {"frost_armor", &construct_status_effect<FrostArmor>},
+    {"crystallize", &construct_status_effect<Crystallize>}
 };
 
 constexpr size_t STATUS_EFFECT_COUNT = sizeof(STATUS_EFFECT_TABLE) / sizeof(STATUS_EFFECT_TABLE[0]);

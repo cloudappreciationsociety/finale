@@ -2,6 +2,7 @@
 
 #include <unordered_map>
 
+#include "audio.h"
 #include "ui/ui_manager.h"
 
 static const std::unordered_map<LevelType, std::string> LEVEL_TEXTURES = {
@@ -24,6 +25,7 @@ void MapScene::initialize() {
     Scene::initialize();
 
     this->load_background("bg_map");
+    Audio::get().play_music("music_map");
 
     for (auto level : m_map->m_levels) {
         Vector2 position = {
@@ -115,6 +117,8 @@ void MapScene::render_ui() const {
 }
 
 void MapScene::shutdown() {
+    Audio::get().stop_active_music();
+
     m_map = nullptr;
 
     m_level_buttons.clear();

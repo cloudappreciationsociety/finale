@@ -14,7 +14,7 @@
 
     "gain_gold": { "path": "sfx/gain-gold.mp3" },
 
-    "rest": { "path": "sfx/rest.mp3" },
+    "rest": { "path": "sfx/rest.mp3", "volume": 0.4 },
 
     "victory": { "path": "sfx/victory.mp3" },
     "lose": { "path": "sfx/lose.mp3", "volume": 0.4 },
@@ -28,6 +28,24 @@
     "music_main_menu": {
         "type": "music",
         "path": "music/aranjuez.mp3",
+        "volume": 0.25
+    },
+
+    "music_map": {
+        "type": "music",
+        "path": "music/cobblestone.mp3",
+        "volume": 0.25
+    },
+
+    "music_rest": {
+        "type": "music",
+        "path": "music/opus-60.mp3",
+        "volume": 0.25
+    },
+
+    "music_shop": {
+        "type": "music",
+        "path": "music/shop.mp3",
         "volume": 0.25
     },
 

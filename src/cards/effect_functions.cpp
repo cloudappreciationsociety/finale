@@ -33,7 +33,7 @@ static void apply_status_effect(
     Actor* target
 ) {
     target->add_status_effect(
-        StatusEffect::create(effect_name, card->m_data.properties.at(amount_prop_name))
+        StatusEffect::create(effect_name, card->m_data.properties.value(amount_prop_name, 1))
     );
 }
 
@@ -165,4 +165,42 @@ std::unordered_map<std::string, CardEffectFunction> Card::effect_functions = {
             apply_status_effect("strength", "strength", card, ctx->player);
         }));
     }},
+    {"ice_tome", [](SequenceEffect* seq, CombatContext* ctx, Card* card, Enemy*) {
+        seq->add(new CallbackEffect([ctx, card]() {
+            gain_defense(ctx, card);
+            draw_cards(ctx, card);
+        }));
+    }},
+    {"frost_armor", [](SequenceEffect* seq, CombatContext* ctx, Card* card, Enemy*) {
+        seq->add(new CallbackEffect([ctx, card]() {
+            apply_status_effect("frost_armor", "defense", card, ctx->player);
+        }));
+    }},
+    {"crystallize", [](SequenceEffect* seq, CombatContext* ctx, Card* card, Enemy*) {
+        seq->add(new CallbackEffect([ctx, card]() {
+            apply_status_effect("crystallize", "", card, ctx->player);
+        }));
+    }},
+    {"snowball", [](SequenceEffect* seq, CombatContext* ctx, Card* card, Enemy* e) {
+        seq->add(new CallbackEffect([ctx, card, e]() {
+            float damage = ctx->player->m_defense;
+            card->m_data.properties["damage"] = damage;
+
+            if (damage == 0.0f) {
+                Audio::get().play_sound("bruh");
+            } else {
+                deal_damage(ctx, card, e);
+            }
+        }));
+    }},
+    {"clone_shield", [](SequenceEffect* seq, CombatContext* ctx, Card*, Enemy*) {
+        seq->add(new CallbackEffect([ctx]() {
+            ctx->player->m_defense *= 2.0f;
+        }));
+    }},
+    {"backpack", [](SequenceEffect* seq, CombatContext* ctx, Card*, Enemy*) {
+        seq->add(new CallbackEffect([ctx]() {
+            ctx->player->gain_defense(static_cast<float>(ctx->deck->m_discard_pile.size()));
+        }));
+    }}
 };
