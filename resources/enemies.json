@@ -7,14 +7,14 @@
 
         "actions": [
             { "steps": [ { "type": "attack", "damage": 6 } ] },
-            { "steps": [ { "type": "defend", "amount": 10 } ] }
+            { "steps": [ { "type": "defend", "amount": 8 } ] }
         ]
     },
 
     "angry_skeleton": {
         "display_name": "Angry Skeleton",
         "texture": "skeleton",
-        "health": 47,
+        "health": 50,
         "scale": 1.25,
         "tint": [230, 41, 55],
         "flip_x": true,
@@ -24,7 +24,7 @@
             {
                 "steps": [
                     { "type": "apply", "effect": "strength", "amount": 2, "target": "self" },
-                    { "type": "defend", "amount": 8 }
+                    { "type": "defend", "amount": 6 }
                 ]
             }
         ]
@@ -57,7 +57,7 @@
     "boss_skeleton": {
         "display_name": "Skeleton King",
         "texture": "skeleton",
-        "health": 150,
+        "health": 200,
         "scale": 1.8,
         "flip_x": true,
 
@@ -89,7 +89,7 @@
         "health": 15,
 
         "status_effects": [
-            { "effect": "exploding", "amount": 3, "damage": 30 }
+            { "effect": "exploding", "amount": 4, "damage": 30 }
         ],
 
         "actions": [
@@ -124,7 +124,7 @@
             {
                 "steps": [
                     { "type": "apply", "effect": "strength", "amount": 2, "target": "self" },
-                    { "type": "defend", "amount": 10 }
+                    { "type": "defend", "amount": 4 }
                 ]
             }
         ]

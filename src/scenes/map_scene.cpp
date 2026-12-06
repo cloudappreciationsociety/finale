@@ -48,6 +48,10 @@ void MapScene::initialize() {
                     m_next_scene_id = SceneId::Rest;
                     break;
                 }
+                case (LevelType::Merchant): {
+                    m_next_scene_id = SceneId::Merchant;
+                    break;
+                }
                 case (LevelType::EliteCombat): {
                     m_next_scene_id = SceneId::EliteCombat;
                     break;

@@ -20,8 +20,8 @@ public:
         Relic("healthy_apple", "Healthy Apple", "On pickup, gain 12 max HP", "r_healthy_apple") {}
 
     void on_pickup(Player& player) override {
-        player.m_max_health += 10.0f;
-        player.m_health += 10.0f;
+        player.m_max_health += 12.0f;
+        player.m_health += 12.0f;
     }
 };
 

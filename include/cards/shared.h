@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <string>
 
+#include "effects/base_effects.h"
 #include "enemy.h"
 #include "player.h"
 
@@ -36,4 +37,4 @@ struct CombatContext {
 
 class Card;
 
-using CardEffectFunction = void (*)(CombatContext*, Card*, Enemy*);
+using CardEffectFunction = std::function<void(SequenceEffect*, CombatContext*, Card*, Enemy*)>;

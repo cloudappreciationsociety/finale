@@ -8,6 +8,7 @@
 #include "scenes/combat_scene.h"
 #include "scenes/map_scene.h"
 #include "scenes/menu_scene.h"
+#include "scenes/merchant_scene.h"
 #include "scenes/rest_scene.h"
 
 static void generate_starter_deck(std::vector<std::unique_ptr<Card>>& deck) {
@@ -29,6 +30,7 @@ GameState::GameState() : m_player(new Player), m_topbar(m_player.get()) {
     m_scenes.emplace(SceneId::Win, std::unique_ptr<Scene>(new WinScene));
     m_scenes.emplace(SceneId::Lose, std::unique_ptr<Scene>(new LoseScene));
     m_scenes.emplace(SceneId::Rest, std::unique_ptr<Scene>(new RestScene));
+    m_scenes.emplace(SceneId::Merchant, std::unique_ptr<Scene>(new MerchantScene));
 
     this->reset();
 
@@ -38,8 +40,10 @@ GameState::GameState() : m_player(new Player), m_topbar(m_player.get()) {
 }
 
 void GameState::reset() {
+    m_player->m_gold = 99;
     m_player->reset_health(60.0f);
     m_player->clear_status_effects();
+    m_player->m_relics.clear();
 
     m_map.reset();
     m_map.generate();
@@ -103,6 +107,16 @@ void GameState::switch_scene() {
             rest_scene->m_player = m_player.get();
 
             m_current_scene = rest_scene;
+            break;
+        }
+
+        case (SceneId::Merchant): {
+            MerchantScene* merchant_scene =
+                dynamic_cast<MerchantScene*>(m_scenes.at(SceneId::Merchant).get());
+            merchant_scene->m_player = m_player.get();
+            merchant_scene->m_deck = &m_deck;
+
+            m_current_scene = merchant_scene;
             break;
         }
 

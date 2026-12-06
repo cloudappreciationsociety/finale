@@ -11,11 +11,18 @@ namespace effects {
 // TextIndicator
 // ============================================================================
 
-TextIndicator::TextIndicator(const std::string& text, Vector2 origin, Color color, float duration) :
+TextIndicator::TextIndicator(
+    const std::string& text,
+    Vector2 origin,
+    Color color,
+    float rise,
+    float duration
+) :
     Effect(duration, false, Effect::Layer::Overlay),
     m_text(text),
     m_origin(origin),
-    m_color(color) {}
+    m_color(color),
+    m_rise(rise) {}
 
 void TextIndicator::render() const {
     float t = this->get_progress();
@@ -54,7 +61,6 @@ void Shake::render() const {
 
     static constexpr float FREQUENCY = 5.0f;
     static constexpr float OMEGA = 2.0f * PI * FREQUENCY;
-
     static constexpr float DAMPING = 0.975f;
 
     float initial_amplitude = Clamp(m_damage * 2.0f, 25.0f, 75.0f);

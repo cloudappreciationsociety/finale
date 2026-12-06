@@ -54,7 +54,7 @@
         "display_name": "Wall of Fire",
         "art": "ca_wall_of_fire",
         "description": "At the end of your turn, deal ${damage} to all enemies\n(affected by strength).",
-        "type": "attack",
+        "type": "skill",
         "element": "fire",
 
         "properties": {
@@ -105,7 +105,7 @@
         "art": "ca_pocket_sand",
         "description": "Apply ${vulnerable} vulnerable. Draw ${draw} cards.",
         "type": "attack",
-        "element": "fire",
+        "element": "neutral",
         "target_type": "single",
 
         "properties": {
@@ -119,7 +119,7 @@
         "art": "ca_protein_bar",
         "description": "Double your strength.",
         "type": "skill",
-        "element": "fire"
+        "element": "neutral"
     },
     "mini_fireball": {
         "cost": 1,
@@ -133,6 +133,71 @@
         "properties": {
             "damage": 6,
             "draw": 1
+        }
+    },
+    "mana_well": {
+        "cost": 3,
+        "display_name": "Mana Well",
+        "art": "ca_mana_well",
+        "description": "At the start of your turn, gain mana and increase this gain by ${increase}.",
+        "type": "power",
+        "element": "neutral",
+
+        "properties": {
+            "increase": 1
+        }
+    },
+    "icicle": {
+        "cost": 1,
+        "display_name": "Icicle",
+        "art": "ca_icicle",
+        "description": "Deal ${damage} damage.\nGain ${defense} defense. Casts twice on weak targets.",
+        "type": "attack",
+        "element": "ice",
+        "target_type": "single",
+
+        "properties": {
+            "damage": 7,
+            "defense": 4
+        }
+    },
+    "frost_wave": {
+        "cost": 2,
+        "display_name": "Frost Wave",
+        "art": "ca_frost_wave",
+        "description": "Apply ${weak} weak and ${vulnerable} vulnerable to all enemies.",
+        "type": "skill",
+        "element": "ice",
+
+        "properties": {
+            "weak": 4,
+            "vulnerable": 4
+        }
+    },
+    "twin_fireball": {
+        "cost": 1,
+        "display_name": "Twin Fireball",
+        "art": "ca_twin_fireball",
+        "description": "Deal ${damage} damage, twice.",
+        "type": "attack",
+        "element": "fire",
+        "target_type": "single",
+
+        "properties": {
+            "damage": 5
+        }
+    },
+    "fight": {
+        "cost": 1,
+        "display_name": "You Wanna Go, Bro?",
+        "art": "ca_fight",
+        "description": "If the enemy intends to attack, gain ${strength} strength.",
+        "type": "skill",
+        "element": "neutral",
+        "target_type": "single",
+
+        "properties": {
+            "strength": 4
         }
     }
 }

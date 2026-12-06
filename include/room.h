@@ -20,6 +20,7 @@ struct Room {
     std::string id;
     RoomType type = RoomType::Normal;
     std::string bg_texture;
+    std::string bg_music;
     std::vector<EnemySpawn> spawns;
 
     static std::unordered_map<std::string, Room> definitions;

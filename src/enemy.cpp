@@ -36,11 +36,6 @@ static EnemyDefinition build_enemy_def(const std::string& id, const json& data) 
         def.tint = parse_color(data.at("tint"));
     }
 
-    // Checked here so a typo fails at startup instead of when the enemy spawns
-    if (AssetManager::get().m_textures.count(def.texture) == 0) {
-        throw std::runtime_error("texture '" + def.texture + "' does not exist");
-    }
-
     if (data.contains("status_effects")) {
         for (const json& spec : data.at("status_effects")) {
             std::unique_ptr<StatusEffect> probe(StatusEffect::from_json(spec));
@@ -109,16 +104,20 @@ Enemy* Enemy::create(const std::string& id) {
     enemy->m_actions = def.actions;
     enemy->reset_health(def.health);
 
-    for (const json& spec : def.status_effects) {
-        enemy->add_status_effect(StatusEffect::from_json(spec));
-    }
-
     return enemy;
 }
 
 // ============================================================================
 // Enemy
 // ============================================================================
+
+void Enemy::on_combat_start() {
+    auto def = Enemy::definitions.at(m_definition_id);
+
+    for (const json& spec : def.status_effects) {
+        this->add_status_effect(StatusEffect::from_json(spec));
+    }
+}
 
 std::vector<ui::Tooltip> Enemy::get_tooltips() const {
     std::vector<ui::Tooltip> tooltips;

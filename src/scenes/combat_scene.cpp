@@ -140,9 +140,10 @@ void CombatScene::open_rewards() {
     ui::RewardsConfig config;
 
     config.gold = 25.0f;
+    config.relic_count = 1;
+
     if (m_room_type == RoomType::Elite) {
         config.gold *= 4;
-        config.relic_count = 1;
     }
 
     config.player = m_player;
@@ -201,6 +202,8 @@ bool CombatScene::load_room(const std::string& room_id) {
         m_enemies.push_back(enemy);
     }
 
+    Audio::get().play_music(room->bg_music);
+
     return true;
 }
 
@@ -250,6 +253,10 @@ void CombatScene::initialize() {
         enemy->m_combat_context = &m_combat_context;
     }
 
+    m_turn_state = Turn::Player;
+    m_is_turn_state_complete = false;
+    m_turn_number = 0;
+
     m_is_combat_over = false;
     m_is_combat_finished = false;
     m_is_outcome_handled = false;
@@ -274,6 +281,12 @@ void CombatScene::initialize() {
         EffectPlayer::get().enqueue(new CallbackEffect([this]() {
             for (auto& relic : m_player->m_relics) {
                 relic->on_combat_start(m_combat_context);
+            }
+        }));
+
+        EffectPlayer::get().enqueue(new CallbackEffect([this]() {
+            for (auto& enemy : m_enemies) {
+                enemy->on_combat_start();
             }
         }));
     }));
@@ -376,12 +389,15 @@ void CombatScene::render_ui() const {
 }
 
 void CombatScene::shutdown() {
+    Audio::get().stop_active_music();
     EffectPlayer::get().clear();
 
     ui::Manager::get().clear();
     m_end_turn_button = nullptr;
 
     m_player->clear_status_effects();
+    m_player->m_defense = 0.0f;
+    m_player->m_mana = 0;
     m_player->m_combat_context = nullptr;
     m_player = nullptr;
 

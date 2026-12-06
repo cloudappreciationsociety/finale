@@ -5,6 +5,8 @@
 #include <random>
 #include <unordered_set>
 
+#include "effects/effect_player.h"
+
 using json = nlohmann::json;
 
 std::unordered_map<std::string, CardDefinition> Card::definitions;
@@ -151,7 +153,17 @@ void Card::play(Enemy* target) {
     m_combat_context->player->spend_mana(m_data.cost);
 
     auto fn = Card::effect_functions.at(m_data.id);
-    fn(m_combat_context, this, target);
+
+    SequenceEffect* sequence = new SequenceEffect;
+    sequence->m_blocks = true;
+
+    fn(sequence, m_combat_context, this, target);
+
+    if (sequence->effect_count() > 0) {
+        EffectPlayer::get().enqueue(sequence);
+    } else {
+        delete sequence;
+    }
 }
 
 void Card::set_pose(Vector2 position, float angle, float scale, bool snap) {

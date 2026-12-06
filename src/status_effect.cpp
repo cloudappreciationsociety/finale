@@ -146,6 +146,38 @@ public:
     }
 };
 
+class ManaWell: public StatusEffect {
+private:
+    uint32_t m_mana_gain = 1;
+
+public:
+    ManaWell(int32_t amount, const json&) :
+        StatusEffect("mana_well", "Mana Well", "ca_mana_well", Kind::Intensity, amount) {}
+
+    std::string get_description() const override {
+        return TextFormat(
+            "At the start of your turn, gain %i mana and upgrade this by %i",
+            m_mana_gain,
+            m_amount
+        );
+    }
+
+    void on_start_of_turn(SequenceEffect& sequence) override {
+        Player* owner = dynamic_cast<Player*>(m_owner);
+        if (owner == nullptr) {
+            return;
+        }
+
+        const uint32_t mana_gain = m_mana_gain;
+
+        sequence.add(
+                    new CallbackEffect([owner, mana_gain]() { owner->m_mana += mana_gain; })
+        )->add(new WaitEffect(0.35f));
+
+        m_mana_gain += m_amount;
+    }
+};
+
 struct StatusEffectEntry {
     const char* id;
     StatusEffect* (*constructor)(int32_t amount, const json& params);
@@ -163,6 +195,7 @@ const StatusEffectEntry STATUS_EFFECT_TABLE[] = {
     {"exploding", &construct_status_effect<Exploding>},
     {"demon_mask", &construct_status_effect<DemonMask>},
     {"wall_of_fire", &construct_status_effect<WallOfFire>},
+    {"mana_well", &construct_status_effect<ManaWell>}
 };
 
 constexpr size_t STATUS_EFFECT_COUNT = sizeof(STATUS_EFFECT_TABLE) / sizeof(STATUS_EFFECT_TABLE[0]);
@@ -192,7 +225,7 @@ StatusEffect* StatusEffect::from_json(const json& spec) {
 
     const StatusEffectEntry* entry = find_entry(id);
     if (entry == nullptr) {
-        throw std::runtime_error("unknown status effect '" + id + "'");
+        throw std::runtime_error("Unknown status effect '" + id + "'");
     }
 
     return entry->constructor(spec.value("amount", 1), spec);

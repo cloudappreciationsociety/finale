@@ -46,6 +46,7 @@ public:
 
     using Actor::Actor;
 
+    void on_combat_start();
     void on_end_of_turn() override;
     const Action* get_current_action() const;
     Intent get_intent() const;

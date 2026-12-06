@@ -17,7 +17,13 @@ public:
     float m_rise = 100.0f; // How many pixels this goes up
 
 public:
-    TextIndicator(const std::string& text, Vector2 origin, Color color, float duration = 0.5f);
+    TextIndicator(
+        const std::string& text,
+        Vector2 origin,
+        Color color,
+        float rise = 100.0f,
+        float duration = 0.5f
+    );
 
     void render() const override;
 };

@@ -85,6 +85,9 @@ void Deck::reset() {
     m_discard_pile.clear();
     m_hand.clear();
 
+    m_cards_to_draw = 0;
+    m_draw_timer = 0.0f;
+
     m_selected_card = nullptr;
     m_hovering_card = nullptr;
     m_aim_target = nullptr;

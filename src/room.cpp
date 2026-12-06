@@ -8,6 +8,7 @@
 #include <stdexcept>
 
 #include "asset_manager.h"
+#include "audio.h"
 #include "enemy.h"
 
 using json = nlohmann::json;
@@ -51,17 +52,10 @@ static Room build_room(const std::string& id, const json& data) {
     room.id = id;
     room.type = parse_room_type(data.value("type", "normal"));
     room.bg_texture = data.at("bg").get<std::string>();
-
-    if (AssetManager::get().m_textures.count(room.bg_texture) == 0) {
-        throw std::runtime_error("texture '" + room.bg_texture + "' does not exist");
-    }
+    room.bg_music = data.at("music").get<std::string>();
 
     for (const json& spawn : data.at("enemies")) {
         room.spawns.push_back(build_spawn(spawn));
-    }
-
-    if (room.spawns.empty()) {
-        throw std::runtime_error("a room needs at least one enemy");
     }
 
     return room;

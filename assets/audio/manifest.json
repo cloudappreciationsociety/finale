@@ -19,6 +19,12 @@
     "victory": { "path": "sfx/victory.mp3" },
     "lose": { "path": "sfx/lose.mp3", "volume": 0.4 },
 
+    "bruh": { "path": "sfx/bruh.mp3", "volume": 0.5 },
+    "munch": { "path": "sfx/munch.mp3" },
+
+    "frost_wave": { "path": "sfx/frost-wave.mp3" },
+    "watch_it": { "path": "sfx/watch-it.mp3" },
+
     "music_main_menu": {
         "type": "music",
         "path": "music/aranjuez.mp3",

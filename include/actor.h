@@ -20,6 +20,7 @@ public:
     ui::TooltipPlacement m_tooltip_placement = ui::TooltipPlacement::LeftTop;
 
 private:
+    void play_add_status_effect(const StatusEffect* effect);
     void play_take_damage_effect(float damage);
     void play_block_effect(bool successfully_blocked);
     void play_death_effect();

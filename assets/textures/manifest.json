@@ -6,6 +6,7 @@
     "bg_victory": { "path": "bg/victory.png" },
     "bg_lose": { "path": "bg/lose.png" },
     "bg_rest": { "path": "bg/rest.png" },
+    "bg_merchant": { "path": "bg/merchant.png" },
 
     "sorcerer": {
         "type": "sheet",
@@ -113,6 +114,11 @@
     "ca_pocket_icecubes": { "path": "card_art/pocket-icecubes.png" },
     "ca_protein_bar": { "path": "card_art/protein-bar.png" },
     "ca_mini_fireball": { "path": "card_art/mini-fireball.png" },
+    "ca_mana_well": { "path": "card_art/mana-well.png" },
+    "ca_icicle": { "path": "card_art/icicle.png" },
+    "ca_frost_wave": { "path": "card_art/frost-wave.png" },
+    "ca_twin_fireball": { "path": "card_art/twin-fireball.png" },
+    "ca_fight": { "path": "card_art/fight.png" },
 
     "r_healthy_apple": { "path": "relics/healthy-apple.png" },
     "r_ruby": { "path": "relics/ruby.png" },

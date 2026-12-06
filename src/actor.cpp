@@ -2,12 +2,27 @@
 
 #include <algorithm>
 #include <cmath>
+#include <unordered_set>
 
 #include "audio.h"
 #include "effects/actor_effects.h"
 #include "effects/effect_player.h"
 #include "ui/icon.h"
 #include "ui/ui.h"
+
+void Actor::play_add_status_effect(const StatusEffect* effect) {
+    Vector2 text_origin = {m_position.x, m_position.y + m_size.y * 0.45f};
+
+    EffectPlayer::get().play(
+        new effects::TextIndicator(effect->m_display_name, text_origin, WHITE)
+    );
+
+    static const std::unordered_set<std::string> NEGATIVE_STATUS_EFFECTS = {"weak", "vulnerable"};
+
+    if (NEGATIVE_STATUS_EFFECTS.count(effect->m_id) > 0) {
+        EffectPlayer::get().play(new effects::Shake(this, 10.0f));
+    }
+}
 
 void Actor::play_take_damage_effect(float damage) {
     Vector2 text_origin = {m_position.x, m_position.y - m_size.y * 0.25f};
@@ -306,7 +321,7 @@ float Actor::calculate_damage_dealt(float base) const {
     }
     damage = std::max(0.0f, damage); // We could do zero damage
 
-    if (auto weak = this->get_status_effect("weak")) {
+    if (this->has_status_effect("weak")) {
         damage = std::floor(damage * 0.75f);
     }
 
@@ -316,7 +331,7 @@ float Actor::calculate_damage_dealt(float base) const {
 float Actor::calculate_damage_taken(float base) const {
     float damage = base;
 
-    if (auto vuln = this->get_status_effect("vulnerable")) {
+    if (this->has_status_effect("vulnerable")) {
         damage = std::floor(damage * 1.5f);
     }
 
@@ -337,6 +352,7 @@ void Actor::add_status_effect(StatusEffect* effect) {
 
     effect->m_owner = this;
 
+    this->play_add_status_effect(effect);
     m_status_effects.push_back(std::move(owned));
 }
 
