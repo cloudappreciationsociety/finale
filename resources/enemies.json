@@ -175,6 +175,7 @@
                 ]
             },
             {
+                "intent": "defend",
                 "steps": [
                     { "type": "defend", "amount": 25 },
                     { "type": "apply", "effect": "vulnerable", "amount": 2, "target": "self" }

@@ -79,7 +79,7 @@ void initialize() {
 }
 
 void process_input() {
-    if (IsKeyDown(KeyboardKey::KEY_R)) {
+    if (IsKeyPressed(KeyboardKey::KEY_R)) {
         g_game_state->abandon_run();
     }
 
@@ -143,6 +143,8 @@ void render() {
 void shutdown() {
     Audio::get().shutdown();
     AssetManager::get().shutdown();
+
+    g_shader.unload();
 
     CloseAudioDevice();
     CloseWindow();

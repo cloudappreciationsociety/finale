@@ -9,7 +9,6 @@ class Deck {
 private:
     std::mt19937 m_random_gen;
     uint32_t m_cards_to_draw = 0;
-    float m_draw_timer = 0.0f;
     bool m_can_play_cards = false; // If it's not our turn, disallow card selection and playing
 
     ui::Icon m_draw_pile_icon;

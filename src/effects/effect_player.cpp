@@ -36,6 +36,14 @@ void EffectPlayer::clear() {
         return;
     }
 
+    for (auto& effect : m_playing) {
+        effect->on_finish();
+    }
+
+    for (auto& effect : m_queue) {
+        effect->on_finish();
+    }
+
     m_playing.clear();
     m_queue.clear();
 }

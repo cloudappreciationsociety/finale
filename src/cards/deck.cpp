@@ -1,5 +1,6 @@
 #include "cards/deck.h"
 
+#include "effects/effect_player.h"
 #include "ui/tooltip.h"
 #include "ui/widgets.h"
 
@@ -50,7 +51,6 @@ public:
 
 Deck::Deck() : m_random_gen(std::random_device {}()) {
     // Draw pile
-
     m_draw_pile_icon.set_texture("i_card_pile")
         .set_position({constants::SCREEN_SIZE.x * 0.1f, constants::SCREEN_SIZE.y * 0.9f})
         .set_size({100.0f, 100.0f});
@@ -87,7 +87,6 @@ void Deck::reset() {
     m_hand.clear();
 
     m_cards_to_draw = 0;
-    m_draw_timer = 0.0f;
 
     m_selected_card = nullptr;
     m_hovering_card = nullptr;
@@ -105,7 +104,6 @@ void Deck::set_cards(const std::vector<std::unique_ptr<Card>>& cards) {
 }
 
 void Deck::draw_cards(uint32_t count) {
-    // TODO: Apply draw modifiers
     this->queue_draw(count);
 }
 
@@ -117,6 +115,27 @@ void Deck::draw_cards() {
 
 void Deck::queue_draw(uint32_t count) {
     m_cards_to_draw += count;
+
+    if (m_cards_to_draw == 0) {
+        return;
+    }
+
+    static constexpr float DRAW_INTERVAL = 0.15f;
+
+    SequenceEffect* sequence = new SequenceEffect;
+    for (uint32_t i = 0; i < m_cards_to_draw; ++i) {
+        sequence
+            ->add(new CallbackEffect([this]() {
+                if (this->draw_card()) {
+                    --m_cards_to_draw;
+                } else {
+                    m_cards_to_draw = 0;
+                }
+            }))
+            ->add(new WaitEffect(DRAW_INTERVAL));
+    }
+
+    EffectPlayer::get().enqueue(sequence);
 }
 
 bool Deck::draw_card() {
@@ -368,21 +387,6 @@ void Deck::update_hovering_card(Vector2 mouse_position) {
 }
 
 void Deck::update(float delta_time) {
-    static constexpr float DRAW_INTERVAL = 0.12f;
-    if (m_cards_to_draw > 0) {
-        m_draw_timer -= delta_time;
-
-        if (m_draw_timer <= 0.0f) {
-            m_draw_timer = DRAW_INTERVAL;
-
-            if (this->draw_card()) {
-                --m_cards_to_draw;
-            } else {
-                m_cards_to_draw = 0;
-            }
-        }
-    }
-
     const Vector2 mouse_position = GetMousePosition();
 
     if (!m_selected_card) {

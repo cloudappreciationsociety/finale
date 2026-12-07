@@ -32,8 +32,8 @@ static std::vector<LevelType> generate_types(std::mt19937& rng) {
     std::vector<LevelType> middle = {
         LevelType::Combat,
         LevelType::Combat,
-        LevelType::EliteCombat,
-        LevelType::EliteCombat,
+        LevelType::Combat,
+        LevelType::Combat,
         LevelType::EliteCombat,
         LevelType::Merchant,
         LevelType::Rest,

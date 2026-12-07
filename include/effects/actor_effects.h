@@ -35,13 +35,11 @@ public:
     float m_damage;
     Vector2 m_original_position;
 
-protected:
-    void on_finish() override;
-
 public:
     Shake(Actor* actor, float damage);
 
     void render() const override;
+    void on_finish() override;
 };
 
 class Translate: public Effect {
@@ -68,10 +66,10 @@ public:
 protected:
     void on_start() override;
     void on_update(float delta_time) override;
-    void on_finish() override;
 
 public:
     Flash(Actor* actor, Color color, float duration = 0.25f);
+    void on_finish() override;
 };
 
 // Fades out the actor's texture
@@ -83,13 +81,10 @@ public:
 protected:
     void on_start() override;
     void on_update(float delta_time) override;
-    void on_finish() override;
 
 public:
     Death(Actor* actor, bool blocks = false, float duration = 0.5f);
+    void on_finish() override;
 };
-
-// Plays an animation on the actor
-class Animate: public Effect {};
 
 } // namespace effects

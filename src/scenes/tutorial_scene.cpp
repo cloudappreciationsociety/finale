@@ -50,7 +50,7 @@ void TutorialScene::render_ui() {
         TextFormat(
             "Tutorial - %s (%i / %i)",
             page.header.c_str(),
-            m_current_page + 1,
+            static_cast<int32_t>(m_current_page + 1),
             m_pages.size()
         ),
         {constants::SCREEN_CENTER.x, constants::SCREEN_HEIGHT * 0.10f},

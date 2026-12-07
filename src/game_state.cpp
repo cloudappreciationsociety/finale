@@ -56,15 +56,11 @@ void GameState::reset() {
 }
 
 void GameState::abandon_run() {
-    if (!m_started_run) {
+    if (!m_started_run || !m_current_scene) {
         return;
     }
 
-    if (m_current_scene) {
-        m_current_scene->m_next_scene_id = SceneId::Lose;
-    }
-
-    this->reset();
+    m_current_scene->m_next_scene_id = SceneId::Lose;
 }
 
 void GameState::switch_scene() {

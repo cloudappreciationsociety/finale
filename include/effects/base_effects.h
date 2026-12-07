@@ -28,8 +28,6 @@ protected:
 
     virtual void on_update(float) {}
 
-    virtual void on_finish() {}
-
     // For open-ended effects: end after this update.
     void finish() {
         m_is_finish_requested = true;
@@ -51,6 +49,8 @@ public:
     bool is_finished() const {
         return m_is_finished;
     }
+
+    virtual void on_finish() {}
 
     float get_elapsed() const {
         return m_elapsed;
@@ -104,21 +104,4 @@ public:
     size_t effect_count() const {
         return m_steps.size();
     }
-};
-
-// Plays all of its children at once and finishes when the last one does
-class ParallelEffect: public Effect {
-private:
-    std::vector<std::unique_ptr<Effect>> m_children;
-
-protected:
-    void on_update(float delta_time) override;
-
-public:
-    ParallelEffect() : Effect(OPEN_ENDED) {}
-
-    ParallelEffect* add(Effect* child);
-
-    bool is_blocking() const override;
-    void render() const override;
 };
