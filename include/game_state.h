@@ -8,7 +8,6 @@
 #include "map.h"
 #include "player.h"
 #include "scenes/scene.h"
-#include "ui/topbar.h"
 
 class GameState {
 public:
@@ -17,13 +16,13 @@ public:
     Map m_map;
 
     std::unique_ptr<Player> m_player;
-    ui::Topbar m_topbar;
 
     Scene* m_current_scene = nullptr;
 
     std::unordered_map<SceneId, std::unique_ptr<Scene>> m_scenes;
 
     bool m_should_quit = false;
+    bool m_started_run = false;
 
 private:
     void switch_scene();
@@ -36,6 +35,7 @@ public:
     GameState();
 
     void reset();
+    void abandon_run();
 
     void update(float delta_time);
     void render();

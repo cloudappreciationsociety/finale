@@ -113,10 +113,14 @@ std::string Card::get_description(const Actor* target) const {
 
         float value = it->get<float>();
 
-        if (key == "damage" && m_combat_context && m_combat_context->player) {
-            value = m_combat_context->player->calculate_damage_dealt(value);
-            if (target != nullptr) {
-                value = target->calculate_damage_taken(value);
+        if (m_combat_context && m_combat_context->player) {
+            if (key == "damage") {
+                value = m_combat_context->player->calculate_damage_dealt(value);
+                if (target) {
+                    value = target->calculate_damage_taken(value);
+                }
+            } else if (key == "defense") {
+                value = m_combat_context->player->calculate_defense_gained(value);
             }
         }
 

@@ -14,7 +14,7 @@
     "angry_skeleton": {
         "display_name": "Angry Skeleton",
         "texture": "skeleton",
-        "health": 50,
+        "health": 53,
         "scale": 1.25,
         "tint": [230, 41, 55],
         "flip_x": true,
@@ -33,7 +33,7 @@
     "giant_skeleton": {
         "display_name": "Giant Skeleton",
         "texture": "skeleton",
-        "health": 87,
+        "health": 100,
         "scale": 1.5,
         "flip_x": true,
 
@@ -50,7 +50,7 @@
             { "steps": [ { "type": "attack", "damage": 10 } ] },
             { "steps": [ { "type": "attack", "damage": 15 } ] },
             { "steps": [ { "type": "defend", "amount": 25 } ] },
-            { "steps": [ { "type": "attack", "damage": 5, "hits": 3 } ] }
+            { "steps": [ { "type": "attack", "damage": 7, "hits": 3 } ] }
         ]
     },
 
@@ -62,22 +62,23 @@
         "flip_x": true,
 
         "actions": [
-            { "steps": [ { "type": "apply", "effect": "strength", "amount": 2, "target": "self" } ] },
+            { "steps": [ { "type": "apply", "effect": "strength", "amount": 3, "target": "self" } ] },
             { "steps": [ { "type": "attack", "damage": 4, "hits": 3 } ] },
             {
                 "steps": [
                     {
                         "type": "attack",
-                        "damage": 5,
+                        "damage": 14,
                         "apply": [ { "effect": "vulnerable", "amount": 4 } ]
                     }
                 ]
             },
-            { "steps": [ { "type": "attack", "damage": 15 } ] },
+            { "steps": [ { "type": "attack", "damage": 18 } ] },
             {
                 "steps": [
-                    { "type": "apply", "effect": "strength", "amount": 2, "target": "self" },
-                    { "type": "defend", "amount": 15 }
+                    { "type": "apply", "effect": "strength", "amount": 3, "target": "self" },
+                    { "type": "defend", "amount": 20 },
+                    { "type": "apply", "effect": "frail", "amount": 3 }
                 ]
             }
         ]
@@ -93,7 +94,7 @@
         ],
 
         "actions": [
-            { "steps": [ { "type": "defend", "amount": 5 } ] }
+            { "steps": [ { "type": "defend", "amount": 4 } ] }
         ]
     },
 
@@ -125,6 +126,67 @@
                 "steps": [
                     { "type": "apply", "effect": "strength", "amount": 2, "target": "self" },
                     { "type": "defend", "amount": 4 }
+                ]
+            }
+        ]
+    },
+
+    "demon_head": {
+        "display_name": "Demon Head",
+        "texture": "demon_head",
+        "health": 80,
+
+        "status_effects": [
+            { "effect": "demon_mask", "amount": 2 }
+        ],
+
+        "actions": [
+            {
+                "steps": [ { "type": "attack", "damage": 1, "hits": 3 } ]
+            },
+            {
+                "steps": [
+                    { "type": "apply", "effect": "strength", "amount": -1 },
+                    { "type": "apply", "effect": "dexterity", "amount": -1 }
+                ]
+            }
+        ]
+    },
+
+    "golem": {
+        "display_name": "Golem",
+        "texture": "golem",
+        "health": 18,
+        "defense": 30,
+        "flip_x": true,
+
+        "status_effects": [
+            { "effect": "crystallize" }
+        ],
+
+        "actions": [
+            {
+                "steps": [
+                    {
+                        "type": "attack",
+                        "damage": 6,
+                        "apply": [ { "effect": "frail", "amount": 3 } ]
+                    }
+                ]
+            },
+            {
+                "steps": [
+                    { "type": "defend", "amount": 25 },
+                    { "type": "apply", "effect": "vulnerable", "amount": 2, "target": "self" }
+                ]
+            },
+            {
+                "steps": [
+                    {
+                        "type": "attack",
+                        "damage": 7,
+                        "apply": [ { "effect": "weak", "amount": 1 } ]
+                    }
                 ]
             }
         ]

@@ -7,7 +7,6 @@
 #include "cards/card.h"
 #include "player.h"
 #include "scenes/scene.h"
-#include "ui/base_elements.h"
 
 class MerchantScene: public Scene {
 private:
@@ -22,10 +21,7 @@ private:
     std::vector<CardOffer> m_card_offers;
     int32_t m_hovered_offer = -1;
 
-    ui::Button* m_mana_button = nullptr;
     bool m_is_mana_sold = false;
-
-    ui::Button* m_proceed_button = nullptr;
 
 public:
     Player* m_player = nullptr;
@@ -33,7 +29,8 @@ public:
 
 private:
     void stock_cards();
-    void create_buttons();
+    void card_offers();
+    void side_buttons();
 
     void buy_card(CardOffer& offer);
     void buy_max_mana();
@@ -46,6 +43,6 @@ public:
     void initialize() override;
     void update(float delta_time) override;
     void render() const override;
-    void render_ui() const override;
+    void render_ui() override;
     void shutdown() override;
 };

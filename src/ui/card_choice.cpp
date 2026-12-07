@@ -1,15 +1,14 @@
 #include "ui/card_choice.h"
 
+#include "constants.h"
+#include "ui/ui.h"
+#include "ui/widgets.h"
+
 namespace ui {
 
-CardChoice::CardChoice(
-    const std::vector<std::string>& card_ids,
-    const std::function<void(const std::string&)>& on_card_chosen
-) :
-    m_card_ids(card_ids),
-    m_on_card_chosen(on_card_chosen),
-    m_title("Choose a card", 56),
-    m_skip("Skip", {250.0f, 100.0f}) {
+void CardChoice::open(const std::vector<std::string>& card_ids) {
+    m_cards.clear();
+
     for (const std::string& id : card_ids) {
         m_cards.push_back(std::unique_ptr<Card>(new Card(id)));
     }
@@ -23,75 +22,74 @@ CardChoice::CardChoice(
     float cursor_x = constants::SCREEN_CENTER.x - total_width / 2.0f + card_width / 2.0f;
 
     for (auto& card : m_cards) {
-        card->set_pose({cursor_x, constants::SCREEN_CENTER.y}, 0.0f, scale);
+        card->set_pose({cursor_x, constants::SCREEN_CENTER.y}, 0.0f, scale, true);
         cursor_x += card_width + gap;
     }
-
-    m_title.set_center({constants::SCREEN_CENTER.x, constants::SCREEN_SIZE.y * 0.15f});
-    m_skip.set_center({constants::SCREEN_CENTER.x, constants::SCREEN_SIZE.y * 0.85f});
-    m_skip.m_on_click = [this]() { this->mark_for_deletion(); };
 }
 
-bool CardChoice::update(float delta_time, const Input& input) {
-    // Which card is under the mouse?
-    int32_t hovered_index = -1;
-    if (!input.is_blocked) {
-        for (int32_t i = static_cast<int32_t>(m_cards.size()) - 1; i >= 0; --i) {
-            if (m_cards[i]->m_model.contains_point(input.mouse_position)) {
-                hovered_index = i;
-                break;
+void CardChoice::close() {
+    m_cards.clear();
+}
+
+std::string CardChoice::run() {
+    if (!this->is_open()) {
+        return "";
+    }
+
+    ui::dim_screen();
+
+    ui::text_outlined(
+        "main",
+        "Choose a card",
+        {constants::SCREEN_CENTER.x, constants::SCREEN_SIZE.y * 0.15f},
+        56,
+        WHITE,
+        2.0f,
+        BLACK
+    );
+
+    // Front-most card under the mouse
+    const Vector2 mouse = GetMousePosition();
+    Card* hovered = nullptr;
+    if (!ui::is_input_blocked()) {
+        for (size_t i = m_cards.size(); i > 0 && hovered == nullptr; --i) {
+            if (m_cards[i - 1]->contains_point(mouse)) {
+                hovered = m_cards[i - 1].get();
             }
         }
     }
 
-    for (size_t i = 0; i < m_cards.size(); ++i) {
-        m_cards[i]->m_is_hovered = (static_cast<int32_t>(i) == hovered_index);
-        m_cards[i]->update(delta_time);
+    for (auto& card : m_cards) {
+        card->m_is_hovered = (card.get() == hovered);
+        card->update(GetFrameTime());
     }
 
-    m_skip.update(delta_time, input);
-    if (this->is_marked_for_deletion()) {
-        return true;
-    }
-
-    if (hovered_index >= 0 && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
-        const std::string chosen = m_card_ids[hovered_index];
-        this->mark_for_deletion();
-
-        if (m_on_card_chosen) {
-            m_on_card_chosen(chosen);
-        }
-    }
-
-    // Nothing underneath may react while this is up
-    return true;
-}
-
-void CardChoice::render() const {
-    DrawRectangle(
-        0,
-        0,
-        static_cast<int32_t>(constants::SCREEN_SIZE.x),
-        static_cast<int32_t>(constants::SCREEN_SIZE.y),
-        Fade(BLACK, 0.75f)
-    );
-
-    m_title.render();
-
-    // Draw hovered card last so it's on top of the others
+    // The hovered card last, so it's on top
     for (const auto& card : m_cards) {
-        if (!card->m_is_hovered) {
+        if (card.get() != hovered) {
             card->render();
         }
     }
-
-    for (const auto& card : m_cards) {
-        if (card->m_is_hovered) {
-            card->render();
-        }
+    if (hovered != nullptr) {
+        hovered->render();
     }
 
-    m_skip.render();
+    if (ui::button(
+            "Skip",
+            {constants::SCREEN_CENTER.x, constants::SCREEN_SIZE.y * 0.85f},
+            {250.0f, 100.0f}
+        )) {
+        this->close();
+        return "";
+    }
+
+    if (hovered != nullptr && ui::was_clicked()) {
+        const std::string chosen = hovered->m_data.id;
+        this->close();
+        return chosen;
+    }
+
+    return "";
 }
 
 } // namespace ui

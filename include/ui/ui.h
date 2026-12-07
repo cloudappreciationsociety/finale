@@ -14,8 +14,8 @@ enum class Anchor { TopLeft, CenterLeft, Center };
 struct TextLayout {
     std::vector<std::string> lines;
     int32_t font_size = 0;
-    float width;
-    float height;
+    float width = 0.0f;
+    float height = 0.0f;
 };
 
 Vector2 center_from_top_left(Vector2 top_left, Vector2 size);

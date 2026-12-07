@@ -116,6 +116,15 @@ TextureAsset::find_animation(const std::string& animation_name) const {
     return (it == m_animations.end()) ? nullptr : &it->second;
 }
 
+Vector2 TextureAsset::get_frame_size(size_t source) const {
+    const Source& image = m_sources.at(source);
+
+    return {
+        static_cast<float>(image.texture.width) / image.dimensions.x,
+        static_cast<float>(image.texture.height) / image.dimensions.y
+    };
+}
+
 Rectangle TextureAsset::get_texture_area(int32_t index) const {
     return this->get_texture_area(0, index);
 }
@@ -183,6 +192,10 @@ TextureInstance::TextureInstance(const TextureAsset* asset) {
 void TextureInstance::load_asset(const TextureAsset* asset) {
     m_asset = asset;
 
+    if (m_asset == nullptr) {
+        return;
+    }
+
     // Clear the animator
     m_animator = TextureAnimator();
     m_current_animation.clear();
@@ -199,6 +212,23 @@ void TextureInstance::load_asset(const TextureAsset* asset) {
     if (!asset->get_default_animation().empty()) {
         this->set_animation(asset->get_default_animation());
     }
+
+    m_size = this->get_natural_size();
+}
+
+Vector2 TextureInstance::get_natural_size() const {
+    if (m_asset == nullptr || m_asset->get_source_count() == 0) {
+        return {0.0f, 0.0f};
+    }
+
+    // The default animation may play from a different PNG than source 0
+    const size_t source = m_animator.is_loaded() ? m_animator.get_source() : 0;
+    return m_asset->get_frame_size(source);
+}
+
+void TextureInstance::set_scale(float scale) {
+    const Vector2 natural = this->get_natural_size();
+    m_size = {natural.x * scale, natural.y * scale};
 }
 
 void TextureInstance::set_animation(const std::string& animation_name) {

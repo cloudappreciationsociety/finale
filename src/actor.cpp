@@ -187,6 +187,12 @@ void Actor::render_tooltips() const {
 }
 
 void Actor::gain_defense(float amount) {
+    amount = calculate_defense_gained(amount);
+
+    if (amount == 0.0f) {
+        return;
+    }
+
     if (m_defense == 0.0f) {
         Audio::get().play_sound("equip_defense");
     } else {
@@ -197,7 +203,7 @@ void Actor::gain_defense(float amount) {
 }
 
 void Actor::heal(float amount) {
-    m_health = std::ceilf(std::min(m_max_health, m_health + amount));
+    m_health = std::ceil(std::min(m_max_health, m_health + amount));
 }
 
 float Actor::take_damage(float damage) {
@@ -340,16 +346,32 @@ float Actor::calculate_damage_taken(float base) const {
     return damage;
 }
 
+float Actor::calculate_defense_gained(float base) const {
+    float defense = base;
+
+    if (auto dexterity = this->get_status_effect("dexterity")) {
+        defense += dexterity->m_amount;
+    }
+    defense = std::max(0.0f, defense);
+
+    if (this->has_status_effect("frail")) {
+        defense = std::floor(defense * 0.75f);
+    }
+
+    return defense;
+}
+
 void Actor::add_status_effect(StatusEffect* effect) {
     if (effect == nullptr) {
         return;
     }
 
+    std::unique_ptr<StatusEffect> owned(effect);
+
     if (!this->is_alive()) {
         return;
     }
 
-    std::unique_ptr<StatusEffect> owned(effect);
     this->play_add_status_effect(effect);
 
     if (StatusEffect* existing = this->get_status_effect(effect->m_id)) {

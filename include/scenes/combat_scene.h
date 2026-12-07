@@ -10,7 +10,8 @@
 #include "player.h"
 #include "room.h"
 #include "scenes/scene.h"
-#include "ui/base_elements.h"
+#include "ui/icon.h"
+#include "ui/rewards.h"
 
 class CombatScene: public Scene {
 public:
@@ -19,7 +20,8 @@ public:
 
 private:
     ui::Icon m_mana_indicator;
-    ui::Button* m_end_turn_button = nullptr;
+    ui::Icon m_end_turn_button;
+    ui::RewardsScreen m_rewards;
 
     bool m_is_combat_over = false; // True when the result has been decided
     bool m_is_combat_finished = false; // True when all combat over effects have finished
@@ -49,6 +51,7 @@ private:
 
     void change_turn_state();
     void highlight_aim_target() const;
+    bool can_act() const;
 
     void update_outcome(bool is_blocked);
     void open_rewards();
@@ -66,6 +69,6 @@ public:
     void initialize() override;
     void update(float delta_time) override;
     void render() const override;
-    void render_ui() const override;
+    void render_ui() override;
     void shutdown() override;
 };

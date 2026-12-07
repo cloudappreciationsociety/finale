@@ -1,6 +1,7 @@
 #include "cards/deck.h"
 
 #include "ui/tooltip.h"
+#include "ui/widgets.h"
 
 static constexpr uint32_t MAX_HAND_SIZE = 10;
 
@@ -382,11 +383,6 @@ void Deck::update(float delta_time) {
         }
     }
 
-    m_draw_pile_icon.update(true);
-    m_draw_pile_icon.m_text = TextFormat("%i", m_draw_pile.size());
-    m_discard_pile_icon.update(true);
-    m_discard_pile_icon.m_text = TextFormat("%i", m_discard_pile.size());
-
     const Vector2 mouse_position = GetMousePosition();
 
     if (!m_selected_card) {
@@ -417,26 +413,36 @@ void Deck::render_hand() const {
 }
 
 void Deck::render_ui() const {
-    m_draw_pile_icon.render();
-    if (m_draw_pile_icon.m_is_hovered) {
-        ui::Tooltip(
-            "Draw Pile",
-            "All cards in your deck start here at the start of combat.\n"
-            "Cards drawn are drawn from this pile.\n"
-            "If this pile is empty, your Discard Pile is shuffled into your draw pile."
-        )
-            .set_placement(ui::TooltipPlacement::RightTop)
-            .render(m_draw_pile_icon);
+    ui::Icon draw_pile = m_draw_pile_icon;
+    draw_pile.m_text = TextFormat("%i", static_cast<int32_t>(m_draw_pile.size()));
+    draw_pile.render();
+
+    if (ui::is_hovered(draw_pile)) {
+        ui::tooltip(
+            ui::Tooltip(
+                "Draw Pile",
+                "All cards in your deck start here.\n"
+                "Cards drawn are drawn from this pile.\n"
+                "If this is empty, your Discard Pile is shuffled into it."
+            )
+                .set_placement(ui::TooltipPlacement::RightTop),
+            draw_pile
+        );
     }
 
-    m_discard_pile_icon.render();
-    if (m_discard_pile_icon.m_is_hovered) {
-        ui::Tooltip(
-            "Discard Pile",
-            "Where cards from your hand go at the end of your turn.\n"
-            "If you try to draw cards when your draw pile is empty, your entire discard pile is shuffled into your Draw Pile."
-        )
-            .set_placement(ui::TooltipPlacement::LeftTop)
-            .render(m_discard_pile_icon);
+    ui::Icon discard_pile = m_discard_pile_icon;
+    discard_pile.m_text = TextFormat("%i", static_cast<int32_t>(m_discard_pile.size()));
+    discard_pile.render();
+
+    if (ui::is_hovered(discard_pile)) {
+        ui::tooltip(
+            ui::Tooltip(
+                "Discard Pile",
+                "Where cards from your hand go at the end of your turn.\n"
+                "If you try to draw cards when your Draw Pile is empty, your entire Discard Pile is shuffled into it."
+            )
+                .set_placement(ui::TooltipPlacement::LeftTop),
+            discard_pile
+        );
     }
 }

@@ -1,104 +1,198 @@
 #include "ui/rewards.h"
 
-#include <algorithm>
-#include <memory>
-#include <random>
-#include <vector>
-
-#include "cards/card.h"
+#include "audio.h"
 #include "constants.h"
-#include "ui/base_elements.h"
-#include "ui/card_choice.h"
-#include "ui/tooltip.h"
-#include "ui/ui_manager.h"
+#include "relic.h"
+#include "ui/ui.h"
+#include "ui/widgets.h"
 
 namespace ui {
 
-void open_rewards_screen(const RewardsConfig& config) {
-    Grid* list = Manager::get().add(LayerId::Screen, new Grid(GridLayout::Vertical));
+void RewardsScreen::open(const RewardsConfig& config) {
+    m_is_open = true;
+    m_rewards.clear();
+    m_card_choice.close();
+    m_choosing_for = nullptr;
 
-    list->set_center(constants::SCREEN_CENTER);
-    list->add(new TextLabel("Victory!", 64));
+    m_gold = config.gold;
+    m_card_choice_count = config.card_choice_count;
+    m_player = config.player;
+    m_deck = config.deck;
 
-    // Gold
-    if (config.gold > 0) {
-        Button* gold_button =
-            list->add(new Button(TextFormat("%i Gold", config.gold), {500.0f, 75.0f}));
+    if (m_gold > 0) {
+        Reward reward;
+        reward.type = RewardType::Gold;
+        reward.label = TextFormat("%i Gold", m_gold);
+        m_rewards.push_back(reward);
+    }
 
-        const int32_t gold = config.gold;
-        const auto on_gold = config.on_gold;
+    if (m_card_choice_count > 0) {
+        for (uint32_t i = 0; i < config.card_reward_count; ++i) {
+            Reward reward;
+            reward.type = RewardType::Card;
+            reward.label = "Add a card to your deck";
+            m_rewards.push_back(reward);
+        }
+    }
 
-        gold_button->m_on_click = [gold_button, gold, on_gold]() {
-            if (on_gold) {
-                on_gold(gold);
+    if (config.relic_count > 0 && m_player != nullptr) {
+        std::vector<std::string> owned;
+        for (const auto& relic : m_player->m_relics) {
+            owned.push_back(relic->m_id);
+        }
+
+        for (const std::string& id : Relic::get_random_relics(config.relic_count, owned)) {
+            std::unique_ptr<Relic> preview(Relic::create(id));
+            if (!preview) {
+                continue;
             }
-            gold_button->mark_for_deletion();
-        };
-    }
 
-    // Add a card to the deck
-    if (config.card_choice_count > 0 && config.card_reward_count > 0) {
-        for (size_t i = 0; i < config.card_reward_count; ++i) {
-            Button* card_button = list->add(new Button("Add a card to your deck", {500.0f, 75.0f}));
-
-            const int32_t choice_count = config.card_choice_count;
-            const auto on_card = config.on_card_chosen;
-
-            card_button->m_on_click = [card_button, choice_count, on_card]() {
-                const auto ids = Card::pick_random_card_ids(choice_count);
-
-                // Claimed only when a card is picked; skipping leaves the button there
-                Manager::get().add(
-                    LayerId::Popup,
-                    new CardChoice(ids, [card_button, on_card](const std::string& card_id) {
-                        if (on_card) {
-                            on_card(card_id);
-                        }
-                        card_button->mark_for_deletion();
-                    })
-                );
-            };
+            Reward reward;
+            reward.type = RewardType::Relic;
+            reward.label = "Relic: " + preview->m_display_name;
+            reward.relic_id = id;
+            reward.relic_description = preview->m_description;
+            m_rewards.push_back(reward);
         }
     }
+}
 
-    // Relics
-    if (config.relic_count > 0 && config.player != nullptr) {
-        std::vector<std::string> owned_relics;
-        for (const auto& relic : config.player->m_relics) {
-            owned_relics.push_back(relic->m_id);
+void RewardsScreen::close() {
+    m_is_open = false;
+    m_rewards.clear();
+    m_card_choice.close();
+    m_choosing_for = nullptr;
+}
+
+void RewardsScreen::claim(Reward& reward) {
+    switch (reward.type) {
+        case (RewardType::Gold): {
+            Audio::get().play_sound("gain_gold");
+            m_player->m_gold += m_gold;
+            reward.is_claimed = true;
+            break;
         }
 
-        const std::vector<std::string> reward_ids =
-            Relic::get_random_relics(config.relic_count, owned_relics);
+        case (RewardType::Card): {
+            // Claimed only once a card is picked; skipping leaves the reward there
+            m_card_choice.open(Card::pick_random_card_ids(m_card_choice_count));
+            m_choosing_for = &reward;
+            break;
+        }
 
-        for (const std::string& relic_id : reward_ids) {
-            std::unique_ptr<Relic> preview(Relic::create(relic_id));
-
-            Button* relic_button = list->add(new Button(
-                TextFormat("Relic: %s", preview->m_display_name.c_str()),
-                {500.0f, 75.0f}
-            ));
-
-            const auto on_relic = config.on_relic;
-
-            relic_button->m_on_click = [relic_button, relic_id, on_relic]() {
-                if (on_relic) {
-                    on_relic(relic_id);
-                }
-                relic_button->mark_for_deletion();
-            };
+        case (RewardType::Relic): {
+            m_player->add_relic(Relic::create(reward.relic_id));
+            reward.is_claimed = true;
+            break;
         }
     }
+}
 
-    // Leave
-    Button* proceed_button = list->add(new Button("Proceed", {460.0f, 64.0f}));
-    const auto on_proceed = config.on_proceed;
-    proceed_button->m_on_click = [list, on_proceed]() {
-        list->mark_for_deletion();
-        if (on_proceed) {
-            on_proceed();
-        }
+bool RewardsScreen::run() {
+    if (!m_is_open) {
+        return false;
+    }
+
+    ui::dim_screen();
+
+    static constexpr float PADDING = 28.0f;
+    static constexpr float SPACING = 14.0f;
+    static constexpr float TITLE_HEIGHT = 64.0f;
+    static constexpr Vector2 REWARD_SIZE = {500.0f, 75.0f};
+    static constexpr Vector2 PROCEED_SIZE = {460.0f, 64.0f};
+
+    // Nothing behind the card choice reacts while it's open
+    const bool was_blocked = ui::is_input_blocked();
+    ui::set_input_blocked(was_blocked || m_card_choice.is_open());
+
+    // Panel sized to the title, the unclaimed rewards and Proceed
+    size_t unclaimed = 0;
+    for (const Reward& reward : m_rewards) {
+        unclaimed += reward.is_claimed ? 0 : 1;
+    }
+
+    const float width = REWARD_SIZE.x + PADDING * 2.0f;
+    const float height = PADDING * 2.0f + TITLE_HEIGHT + PROCEED_SIZE.y
+        + static_cast<float>(unclaimed) * (REWARD_SIZE.y + SPACING) + SPACING;
+    const Rectangle bounds = {
+        constants::SCREEN_CENTER.x - width * 0.5f,
+        constants::SCREEN_CENTER.y - height * 0.5f,
+        width,
+        height
     };
+
+    ui::panel(bounds);
+
+    float y = bounds.y + PADDING;
+
+    ui::text_outlined(
+        "main",
+        "Victory!",
+        {constants::SCREEN_CENTER.x, y + TITLE_HEIGHT * 0.5f},
+        64,
+        WHITE,
+        2.0f,
+        BLACK
+    );
+    y += TITLE_HEIGHT + SPACING;
+
+    Reward* clicked = nullptr;
+
+    for (Reward& reward : m_rewards) {
+        if (reward.is_claimed) {
+            continue;
+        }
+
+        const Vector2 center = {constants::SCREEN_CENTER.x, y + REWARD_SIZE.y * 0.5f};
+        if (ui::button(reward.label, center, REWARD_SIZE)) {
+            clicked = &reward;
+        }
+
+        const Rectangle reward_bounds =
+            {center.x - REWARD_SIZE.x * 0.5f, y, REWARD_SIZE.x, REWARD_SIZE.y};
+        if (reward.type == RewardType::Relic && ui::is_hovered(reward_bounds)) {
+            ui::tooltip(
+                Tooltip(reward.label, reward.relic_description)
+                    .set_placement(TooltipPlacement::RightTop),
+                reward_bounds
+            );
+        }
+
+        y += REWARD_SIZE.y + SPACING;
+    }
+
+    const bool proceed = ui::button(
+        "Proceed",
+        {constants::SCREEN_CENTER.x, y + PROCEED_SIZE.y * 0.5f},
+        PROCEED_SIZE
+    );
+
+    ui::set_input_blocked(was_blocked);
+
+    // Popup on top of the panel
+    if (m_card_choice.is_open()) {
+        const std::string card_id = m_card_choice.run();
+
+        if (!card_id.empty() && m_deck != nullptr && m_choosing_for != nullptr) {
+            m_deck->push_back(std::unique_ptr<Card>(new Card(card_id)));
+            m_choosing_for->is_claimed = true;
+        }
+
+        if (!m_card_choice.is_open()) {
+            m_choosing_for = nullptr;
+        }
+    }
+
+    if (clicked != nullptr) {
+        this->claim(*clicked);
+    }
+
+    if (proceed) {
+        this->close();
+        return true;
+    }
+
+    return false;
 }
 
 } // namespace ui

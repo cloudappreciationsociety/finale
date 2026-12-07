@@ -91,6 +91,21 @@ public:
     }
 };
 
+class CoolRock: public Relic {
+public:
+    CoolRock() :
+        Relic(
+            "cool_rock",
+            "Cool Rock",
+            "At the start of each combat, gain 1 dexterity",
+            "r_cool_rock"
+        ) {}
+
+    void on_combat_start(CombatContext& context) override {
+        context.player->add_status_effect(StatusEffect::create("dexterity", 1));
+    }
+};
+
 struct RelicEntry {
     const char* id;
     Relic* (*constructor)();
@@ -109,7 +124,8 @@ static const RelicEntry RELIC_TABLE[] = {
     {"sapphire", &construct_relic<Sapphire>},
     {"anchor", &construct_relic<Anchor>},
     {"giant_coin", &construct_relic<GiantCoin>},
-    {"lantern", &construct_relic<Lantern>}
+    {"lantern", &construct_relic<Lantern>},
+    {"cool_rock", &construct_relic<CoolRock>}
 };
 
 static constexpr size_t RELIC_COUNT = sizeof(RELIC_TABLE) / sizeof(RELIC_TABLE[0]);

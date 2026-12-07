@@ -92,6 +92,9 @@ public:
         return m_sources.at(source).dimensions;
     }
 
+    // Size in pixels of one frame: the whole image, or one cell of a sheet
+    Vector2 get_frame_size(size_t source = 0) const;
+
     int32_t get_width(size_t source = 0) const {
         return m_sources.at(source).texture.width;
     }
@@ -155,7 +158,7 @@ public:
     Color m_tint = WHITE;
 
     Vector2 m_position = {0.0f, 0.0f};
-    Vector2 m_size = {200.0f, 200.0f};
+    Vector2 m_size = {200.0f, 200.0f}; // Set to the image's own size by load_asset()
     float m_rotation = 0.0f;
 
     int32_t m_frame_index = 0;
@@ -172,6 +175,9 @@ public:
     TextureInstance(const TextureAsset* asset);
 
     void load_asset(const TextureAsset* asset);
+
+    Vector2 get_natural_size() const;
+    void set_scale(float scale);
 
     void set_animation(const std::string& animation_name);
     void restart_animation();

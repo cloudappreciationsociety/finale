@@ -15,7 +15,7 @@ public:
 
     void initialize() override;
     void update(float delta_time) override;
-    void render_ui() const override;
+    void render_ui() override;
     void shutdown() override;
 };
 
@@ -29,8 +29,7 @@ public:
 
     void initialize() override;
     void update(float delta_time) override;
-    void render_ui() const override;
-    void shutdown() override;
+    void render_ui() override;
 };
 
 class LoseScene: public Scene {
@@ -43,6 +42,5 @@ public:
 
     void initialize() override;
     void update(float delta_time) override;
-    void render_ui() const override;
-    void shutdown() override;
+    void render_ui() override;
 };

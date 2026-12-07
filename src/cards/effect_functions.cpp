@@ -101,7 +101,10 @@ std::unordered_map<std::string, CardEffectFunction> Card::effect_functions = {
     {"protein_bar", [](SequenceEffect* seq, CombatContext* ctx, Card*, Enemy*) {
         seq->add(new CallbackEffect([ctx]() {
             if (StatusEffect* strength = ctx->player->get_status_effect("strength")) {
+                Audio::get().play_sound("munch");
                 strength->m_amount *= 2;
+            } else {
+                Audio::get().play_sound("bruh");
             }
         }));
     }},

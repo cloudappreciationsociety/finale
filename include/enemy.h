@@ -15,8 +15,9 @@ struct EnemyDefinition {
     std::string id;
     std::string display_name;
     std::string texture;
-    float health = 1.0f; // Default, overriden by room
-    float scale = 1.0f; // Multiplies the default entity size
+    float health = 1.0f;
+    float defense = 0.0f;
+    float scale = 1.0f;
     Color tint = WHITE;
     bool flip_x = false;
 

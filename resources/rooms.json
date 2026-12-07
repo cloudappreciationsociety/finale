@@ -7,7 +7,6 @@
         "enemies": [
             { 
                 "enemy": "angry_skeleton",
-                "health": 53,
                 "position": [0.75, 0.5]
             }
         ]
@@ -65,7 +64,7 @@
 
     "mushrooms": {
         "type": "normal",
-        "bg": "bg_cave",
+        "bg": "bg_forest",
         "music": "music_enemy",
 
         "enemies": [
@@ -83,6 +82,19 @@
         ]
     },
 
+    "golem": {
+        "type": "normal",
+        "bg": "bg_crystal_cave",
+        "music": "music_enemy",
+
+        "enemies": [
+            { 
+                "enemy": "golem",
+                "position": [0.75, 0.5]
+            }
+        ]
+    },
+
     "giant_skeleton": {
         "type": "elite",
         "bg": "bg_cave",
@@ -91,7 +103,19 @@
         "enemies": [
             {
                 "enemy": "giant_skeleton",
-                "health": 87,
+                "position": [0.75, 0.5]
+            }
+        ]
+    },
+
+    "demon_head": {
+        "type": "elite",
+        "bg": "bg_cave",
+        "music": "music_elite",
+
+        "enemies": [
+            {
+                "enemy": "demon_head",
                 "position": [0.75, 0.5]
             }
         ]
@@ -105,7 +129,6 @@
         "enemies": [
             {
                 "enemy": "boss_skeleton",
-                "health": 200,
                 "position": [0.75, 0.5]
             }
         ]

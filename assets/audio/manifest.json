@@ -52,13 +52,13 @@
     "music_boss": { 
         "type": "music",
         "path": "music/o-fortuna.mp3",
-        "volume": 0.35
+        "volume": 0.25
     },
 
     "music_elite": { 
         "type": "music",
         "path": "music/moon.mp3",
-        "volume": 0.35
+        "volume": 0.2
     },
 
     "music_enemy": { 

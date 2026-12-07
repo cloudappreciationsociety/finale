@@ -1,7 +1,6 @@
 #include "game_state.h"
 
 #include <iostream>
-#include <unordered_set>
 
 #include "asset_manager.h"
 #include "effects/effect_player.h"
@@ -10,6 +9,7 @@
 #include "scenes/menu_scene.h"
 #include "scenes/merchant_scene.h"
 #include "scenes/rest_scene.h"
+#include "scenes/tutorial_scene.h"
 
 static void generate_starter_deck(std::vector<std::unique_ptr<Card>>& deck) {
     deck.clear();
@@ -25,7 +25,7 @@ static void generate_starter_deck(std::vector<std::unique_ptr<Card>>& deck) {
     deck.push_back(std::unique_ptr<Card>(new Card("combustion")));
 }
 
-GameState::GameState() : m_player(new Player), m_topbar(m_player.get()) {
+GameState::GameState() : m_player(new Player) {
     m_scenes.emplace(SceneId::MainMenu, std::unique_ptr<Scene>(new MainMenuScene));
     m_scenes.emplace(SceneId::Combat, std::unique_ptr<Scene>(new CombatScene));
     m_scenes.emplace(SceneId::Map, std::unique_ptr<Scene>(new MapScene));
@@ -33,6 +33,7 @@ GameState::GameState() : m_player(new Player), m_topbar(m_player.get()) {
     m_scenes.emplace(SceneId::Lose, std::unique_ptr<Scene>(new LoseScene));
     m_scenes.emplace(SceneId::Rest, std::unique_ptr<Scene>(new RestScene));
     m_scenes.emplace(SceneId::Merchant, std::unique_ptr<Scene>(new MerchantScene));
+    m_scenes.emplace(SceneId::Tutorial, std::unique_ptr<Scene>(new TutorialScene));
 
     this->reset();
 
@@ -54,13 +55,26 @@ void GameState::reset() {
     generate_starter_deck(m_deck);
 }
 
+void GameState::abandon_run() {
+    if (!m_started_run) {
+        return;
+    }
+
+    if (m_current_scene) {
+        m_current_scene->m_next_scene_id = SceneId::Lose;
+    }
+
+    this->reset();
+}
+
 void GameState::switch_scene() {
     auto next_scene_id = this->get_next_scene_id();
 
     if (m_current_scene) {
-        // Switching from the main menu -> reset
+        // Main menu to map -> reset, start run
         if (m_current_scene->m_id == SceneId::MainMenu && next_scene_id == SceneId::Map) {
             this->reset();
+            m_started_run = true;
         }
 
         m_current_scene->shutdown();
@@ -123,6 +137,11 @@ void GameState::switch_scene() {
             break;
         }
 
+        case (SceneId::Lose):
+        case (SceneId::Win): {
+            m_started_run = false;
+        }
+
         default: {
             m_current_scene = m_scenes.at(next_scene_id).get();
             break;
@@ -161,12 +180,5 @@ void GameState::render() {
 void GameState::render_ui() {
     if (m_current_scene) {
         m_current_scene->render_ui();
-    }
-
-    static const std::unordered_set<SceneId> NO_TOPBAR_SCENES =
-        {SceneId::MainMenu, SceneId::Win, SceneId::Lose};
-
-    if (m_current_scene && NO_TOPBAR_SCENES.count(m_current_scene->m_id) == 0) {
-        m_topbar.render();
     }
 }

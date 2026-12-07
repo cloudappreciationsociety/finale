@@ -9,10 +9,10 @@
 #include "effects/overlay_effects.h"
 #include "raymath.h"
 #include "ui/icon.h"
-#include "ui/rewards.h"
 #include "ui/tooltip.h"
+#include "ui/topbar.h"
 #include "ui/ui.h"
-#include "ui/ui_manager.h"
+#include "ui/widgets.h"
 
 static void draw_target_arrow(Vector2 origin, Vector2 target) {
     static constexpr float HEIGHT = 250.0f;
@@ -31,6 +31,16 @@ CombatScene::CombatScene() : Scene(SceneId::Combat) {
         .set_size({125.0f, 125.0f});
 
     m_mana_indicator.m_font_size = 36;
+
+    m_end_turn_button.set_texture("ui_end_turn_btn")
+        .set_position({constants::SCREEN_SIZE.x * 0.85f, constants::SCREEN_SIZE.y * 0.8f})
+        .set_size({200.0f, 150.0f});
+    m_end_turn_button.m_hover_scale = 1.05f;
+}
+
+// Whether the player can play cards and end the turn right now
+bool CombatScene::can_act() const {
+    return m_turn_state == Turn::Player && !EffectPlayer::get().is_blocking() && !m_is_combat_over;
 }
 
 void CombatScene::start_player_turn() {
@@ -139,7 +149,7 @@ void CombatScene::update_outcome(bool is_blocked) {
 void CombatScene::open_rewards() {
     ui::RewardsConfig config;
 
-    config.gold = 25.0f;
+    config.gold = 25;
     config.relic_count = 1;
 
     if (m_room_type == RoomType::Elite) {
@@ -147,20 +157,9 @@ void CombatScene::open_rewards() {
     }
 
     config.player = m_player;
+    config.deck = m_starting_cards;
 
-    config.on_gold = [this](uint32_t gold) {
-        Audio::get().play_sound("gain_gold");
-        m_player->m_gold += gold;
-    };
-    config.on_card_chosen = [this](const std::string& card_id) {
-        m_starting_cards->push_back(std::unique_ptr<Card>(new Card(card_id)));
-    };
-    config.on_relic = [this](const std::string& relic_id) {
-        m_player->add_relic(Relic::create(relic_id));
-    };
-    config.on_proceed = [this]() { m_next_scene_id = SceneId::Map; };
-
-    ui::open_rewards_screen(config);
+    m_rewards.open(config);
 }
 
 void CombatScene::set_deck(std::vector<std::unique_ptr<Card>>& cards) {
@@ -262,18 +261,6 @@ void CombatScene::initialize() {
     m_is_outcome_handled = false;
     m_result = Status::Ongoing;
 
-    m_end_turn_button =
-        ui::Manager::get().add(ui::LayerId::Hud, new ui::Button("End turn", {200.0f, 150.0f}));
-    m_end_turn_button->m_icon.set_texture("ui_end_turn_btn");
-    m_end_turn_button->set_center(
-        {constants::SCREEN_SIZE.x * 0.85f, constants::SCREEN_SIZE.y * 0.8f}
-    );
-    m_end_turn_button->m_on_click = [this]() {
-        if (m_turn_state == Turn::Player && !m_is_turn_state_complete) {
-            m_is_turn_state_complete = true;
-        }
-    };
-
     EffectPlayer::get().enqueue(new effects::FadeIn(2.0f));
     EffectPlayer::get().enqueue(new CallbackEffect([this]() {
         this->start_player_turn();
@@ -294,27 +281,17 @@ void CombatScene::initialize() {
 
 void CombatScene::update(float delta_time) {
     EffectPlayer::get().update(delta_time);
-    const bool is_blocked = EffectPlayer::get().is_blocking();
-    const bool is_ui_blocked = ui::Manager::get().is_input_blocked(ui::LayerId::Hud);
-    const bool can_act = (m_turn_state == Turn::Player) && !is_blocked && !m_is_combat_over;
-
-    this->update_outcome(is_blocked);
+    this->update_outcome(EffectPlayer::get().is_blocking());
 
     m_player->update(delta_time);
 
-    m_deck.set_can_play_cards(can_act && !is_ui_blocked);
+    m_deck.set_can_play_cards(this->can_act());
     m_deck.update(delta_time);
 
     // Select the enemy target if we've selected a card that requires a target
     if (m_deck.is_aiming()) {
         m_deck.m_aim_target = this->get_enemy_target();
     }
-
-    m_mana_indicator.update(true);
-    m_mana_indicator.m_text = TextFormat("%i/%i", m_player->m_mana, m_player->m_max_mana);
-
-    m_end_turn_button->m_icon.m_is_enabled = can_act && !m_deck.is_holding_card();
-    m_end_turn_button->m_icon.set_text((m_turn_state == Turn::Player) ? "End turn" : "Enemy turn");
 
     for (Enemy* enemy : m_enemies) {
         enemy->update(delta_time);
@@ -348,12 +325,21 @@ void CombatScene::highlight_aim_target() const {
     }
 }
 
-void CombatScene::render_ui() const {
-    m_mana_indicator.render();
-    if (m_mana_indicator.m_is_hovered) {
-        ui::Tooltip("Mana", "Spend to play cards.\nRefills at the start of your turn.")
-            .set_placement(ui::TooltipPlacement::RightTop)
-            .render(m_mana_indicator);
+void CombatScene::render_ui() {
+    // Nothing under the rewards screen reacts while it's up
+    ui::set_input_blocked(m_rewards.is_open());
+
+    // Mana
+    ui::Icon mana = m_mana_indicator;
+    mana.m_text = TextFormat("%i/%i", m_player->m_mana, m_player->m_max_mana);
+    mana.render();
+
+    if (ui::is_hovered(mana)) {
+        ui::tooltip(
+            ui::Tooltip("Mana", "Spend to play cards.\nRefills at the start of your turn.")
+                .set_placement(ui::TooltipPlacement::RightTop),
+            mana
+        );
     }
 
     if (m_deck.is_aiming()) {
@@ -377,14 +363,31 @@ void CombatScene::render_ui() const {
     m_deck.render_hand();
     m_deck.render_ui();
 
-    // Tooltips on actors
-    const bool should_render_tooltips =
-        !ui::Manager::get().is_input_blocked(ui::LayerId::Hud) && !m_deck.is_holding_card();
-    if (should_render_tooltips) {
-        m_player->render_tooltips();
-        for (auto enemy : m_enemies) {
-            enemy->render_tooltips();
-        }
+    // End turn
+    ui::Icon end_turn = m_end_turn_button;
+    end_turn.m_text = (m_turn_state == Turn::Player) ? "End turn" : "Enemy turn";
+    end_turn.m_is_enabled = this->can_act() && !m_deck.is_holding_card();
+
+    if (ui::button(end_turn) && !m_is_turn_state_complete) {
+        m_is_turn_state_complete = true;
+    }
+
+    // Tooltips on actors, over the rest of the UI
+    if (!ui::is_input_blocked() && !m_deck.is_holding_card()) {
+        ui::defer([this]() {
+            m_player->render_tooltips();
+            for (auto enemy : m_enemies) {
+                enemy->render_tooltips();
+            }
+        });
+    }
+
+    ui::topbar(*m_player);
+
+    ui::set_input_blocked(false);
+
+    if (m_rewards.run()) {
+        m_next_scene_id = SceneId::Map;
     }
 }
 
@@ -392,8 +395,7 @@ void CombatScene::shutdown() {
     Audio::get().stop_active_music();
     EffectPlayer::get().clear();
 
-    ui::Manager::get().clear();
-    m_end_turn_button = nullptr;
+    m_rewards.close();
 
     m_player->clear_status_effects();
     m_player->m_defense = 0.0f;

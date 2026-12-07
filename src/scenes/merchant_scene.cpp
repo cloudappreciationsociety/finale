@@ -4,9 +4,9 @@
 #include "audio.h"
 #include "constants.h"
 #include "ui/icon.h"
-#include "ui/tooltip.h"
+#include "ui/topbar.h"
 #include "ui/ui.h"
-#include "ui/ui_manager.h"
+#include "ui/widgets.h"
 
 static constexpr uint32_t MAX_MANA_PRICE = 150;
 
@@ -15,18 +15,6 @@ static void draw_sold_stamp(Vector2 center, Vector2 size) {
     ui::rectangle(center, size, Fade(BLACK, 0.45f));
     ui::text_outlined("main", "SOLD", center, 56, RED, 3.0f, BLACK, ui::Anchor::Center);
 }
-
-class SoldStamp: public ui::Element {
-private:
-    const ui::Button* m_button;
-
-public:
-    explicit SoldStamp(const ui::Button* button) : m_button(button) {}
-
-    void render() const override {
-        draw_sold_stamp(m_button->m_icon.m_texture.m_position, m_button->get_size());
-    }
-};
 
 MerchantScene::MerchantScene() : Scene(SceneId::Merchant), m_random_gen(std::random_device {}()) {}
 
@@ -68,22 +56,6 @@ void MerchantScene::stock_cards() {
     }
 }
 
-void MerchantScene::create_buttons() {
-    ui::Manager& manager = ui::Manager::get();
-    const float column_x = constants::SCREEN_SIZE.x * 0.82f;
-
-    m_mana_button = manager.add(
-        ui::LayerId::Hud,
-        new ui::Button(TextFormat("+1 Max Mana (%i Gold)", MAX_MANA_PRICE), {380.0f, 110.0f})
-    );
-    m_mana_button->set_center({column_x, constants::SCREEN_SIZE.y * 0.35f});
-    m_mana_button->m_on_click = [this]() { this->buy_max_mana(); };
-
-    m_proceed_button = manager.add(ui::LayerId::Hud, new ui::Button("Proceed", {300.0f, 110.0f}));
-    m_proceed_button->set_center({column_x, constants::SCREEN_SIZE.y * 0.82f});
-    m_proceed_button->m_on_click = [this]() { m_next_scene_id = SceneId::Map; };
-}
-
 void MerchantScene::initialize() {
     Scene::initialize();
 
@@ -94,7 +66,6 @@ void MerchantScene::initialize() {
     m_is_mana_sold = false;
 
     this->stock_cards();
-    this->create_buttons();
 }
 
 void MerchantScene::buy_card(CardOffer& offer) {
@@ -119,18 +90,26 @@ void MerchantScene::buy_max_mana() {
     m_player->m_max_mana += 1;
     m_is_mana_sold = true;
 
-    m_mana_button->m_icon.reset_state();
-    ui::Manager::get().add(ui::LayerId::Hud, new SoldStamp(m_mana_button));
-
     Audio::get().play_sound("gain_gold");
 }
 
+// Hover animation only; buying happens in render_ui()
 void MerchantScene::update(float delta_time) {
-    const bool accepts_input = !ui::Manager::get().is_input_blocked(ui::LayerId::Hud);
-    const Vector2 mouse = GetMousePosition();
+    for (CardOffer& offer : m_card_offers) {
+        offer.card->update(delta_time);
+    }
+}
 
+void MerchantScene::render() const {
+    Scene::render();
+}
+
+// The cards for sale, their price tags, and buying them
+void MerchantScene::card_offers() {
+    // Front-most unsold card under the mouse
+    const Vector2 mouse = GetMousePosition();
     m_hovered_offer = -1;
-    if (accepts_input) {
+    if (!ui::is_input_blocked()) {
         for (int32_t i = static_cast<int32_t>(m_card_offers.size()) - 1; i >= 0; --i) {
             const CardOffer& offer = m_card_offers[i];
             if (!offer.is_sold && offer.card->contains_point(mouse)) {
@@ -141,27 +120,13 @@ void MerchantScene::update(float delta_time) {
     }
 
     for (size_t i = 0; i < m_card_offers.size(); ++i) {
-        CardOffer& offer = m_card_offers[i];
-        offer.card->m_is_hovered = (static_cast<int32_t>(i) == m_hovered_offer);
-        offer.card->update(delta_time);
+        m_card_offers[i].card->m_is_hovered = (static_cast<int32_t>(i) == m_hovered_offer);
     }
 
-    if (m_hovered_offer >= 0 && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
-        this->buy_card(m_card_offers[m_hovered_offer]);
-    }
-
-    m_mana_button->m_icon.m_is_enabled = !m_is_mana_sold && this->can_afford(MAX_MANA_PRICE);
-}
-
-void MerchantScene::render() const {
-    Scene::render();
-}
-
-void MerchantScene::render_ui() const {
     for (size_t i = 0; i < m_card_offers.size(); ++i) {
         const CardOffer& offer = m_card_offers[i];
         if (static_cast<int32_t>(i) == m_hovered_offer) {
-            continue;
+            continue; // Drawn last, on top of its neighbors
         }
 
         offer.card->render();
@@ -203,22 +168,54 @@ void MerchantScene::render_ui() const {
     }
 
     if (m_hovered_offer >= 0) {
-        m_card_offers[m_hovered_offer].card->render();
+        CardOffer& offer = m_card_offers[m_hovered_offer];
+        offer.card->render();
+
+        if (ui::was_clicked()) {
+            this->buy_card(offer);
+        }
+    }
+}
+
+// Max mana and Proceed down the right side
+void MerchantScene::side_buttons() {
+    const float column_x = constants::SCREEN_SIZE.x * 0.82f;
+
+    ui::Icon mana_button;
+    mana_button.set_texture("ui_generic_btn")
+        .set_position({column_x, constants::SCREEN_SIZE.y * 0.35f})
+        .set_size({380.0f, 110.0f})
+        .set_text(TextFormat("+1 Max Mana (%i Gold)", MAX_MANA_PRICE));
+    mana_button.m_hover_scale = 1.05f;
+    mana_button.m_is_enabled = !m_is_mana_sold && this->can_afford(MAX_MANA_PRICE);
+
+    if (ui::button(mana_button)) {
+        this->buy_max_mana();
     }
 
-    if (!m_is_mana_sold && m_mana_button->m_icon.contains_point(GetMousePosition())) {
-        ui::Tooltip("Max Mana", "Permanently gain 1 maximum mana.")
-            .set_placement(ui::TooltipPlacement::LeftTop)
-            .render(m_mana_button->m_icon);
+    if (m_is_mana_sold) {
+        draw_sold_stamp(mana_button.m_texture.m_position, mana_button.m_texture.m_size);
+    } else if (ui::is_hovered(mana_button)) {
+        ui::tooltip(
+            ui::Tooltip("Max Mana", "Permanently gain 1 maximum mana.")
+                .set_placement(ui::TooltipPlacement::LeftTop),
+            mana_button
+        );
     }
+
+    if (ui::button("Proceed", {column_x, constants::SCREEN_SIZE.y * 0.82f}, {300.0f, 110.0f})) {
+        m_next_scene_id = SceneId::Map;
+    }
+}
+
+void MerchantScene::render_ui() {
+    this->card_offers();
+    this->side_buttons();
+    ui::topbar(*m_player);
 }
 
 void MerchantScene::shutdown() {
     Audio::get().stop_active_music();
-
-    ui::Manager::get().clear();
-    m_mana_button = nullptr;
-    m_proceed_button = nullptr;
 
     m_card_offers.clear();
     m_hovered_offer = -1;

@@ -3,32 +3,29 @@
 #include "audio.h"
 #include "constants.h"
 #include "ui/ui.h"
+#include "ui/widgets.h"
+
+static ui::Icon make_menu_button(const std::string& text, float y) {
+    ui::Icon button;
+    button.set_texture("ui_generic_btn")
+        .set_position({constants::SCREEN_CENTER.x, constants::SCREEN_HEIGHT * y})
+        .set_size({250.0f, 75.0f})
+        .set_text(text);
+    return button;
+}
+
+// ============================================================================
+// Main menu
+// ============================================================================
 
 MainMenuScene::MainMenuScene() : Scene(SceneId::MainMenu) {
-    m_title.set_position({constants::SCREEN_CENTER.x, constants::SCREEN_HEIGHT * 0.35f})
-        .set_size({1100.0f, 400.0f})
-        .set_texture("title");
+    m_title.set_texture("title")
+        .set_position({constants::SCREEN_CENTER.x, constants::SCREEN_HEIGHT * 0.35f})
+        .set_size({1100.0f, 400.0f});
 
-    m_play_button.set_position({constants::SCREEN_CENTER.x, constants::SCREEN_HEIGHT * 0.65f})
-        .set_size({250.0f, 75.0f})
-        .set_texture("ui_generic_btn");
-
-    m_play_button.m_is_clickable = true;
-    m_play_button.m_text = "Play";
-
-    m_tutorial_button.set_position({constants::SCREEN_CENTER.x, constants::SCREEN_HEIGHT * 0.75f})
-        .set_size({250.0f, 75.0f})
-        .set_texture("ui_generic_btn");
-
-    m_tutorial_button.m_is_clickable = true;
-    m_tutorial_button.m_text = "Tutorial";
-
-    m_quit_button.set_position({constants::SCREEN_CENTER.x, constants::SCREEN_HEIGHT * 0.85f})
-        .set_size({250.0f, 75.0f})
-        .set_texture("ui_generic_btn");
-
-    m_quit_button.m_is_clickable = true;
-    m_quit_button.m_text = "Quit";
+    m_play_button = make_menu_button("Play", 0.65f);
+    m_tutorial_button = make_menu_button("Tutorial", 0.75f);
+    m_quit_button = make_menu_button("Quit", 0.85f);
 }
 
 void MainMenuScene::initialize() {
@@ -39,54 +36,36 @@ void MainMenuScene::initialize() {
     Audio::get().play_music("music_main_menu");
 }
 
-void MainMenuScene::update(float) {
-    m_play_button.update(true);
-    if (IsKeyDown(KeyboardKey::KEY_ENTER)) {
-        m_play_button.m_is_pressed = true;
-    }
+void MainMenuScene::update(float) {}
 
-    m_tutorial_button.update(true);
-    m_quit_button.update(true);
+void MainMenuScene::render_ui() {
+    m_title.render();
 
-    if (m_quit_button.m_is_pressed) {
-        m_should_quit = true;
-    }
-
-    if (m_play_button.m_is_pressed) {
+    if (ui::button(m_play_button) || IsKeyPressed(KEY_ENTER)) {
         m_next_scene_id = SceneId::Map;
     }
-}
 
-void MainMenuScene::render_ui() const {
-    m_title.render();
-    m_play_button.render();
-    m_tutorial_button.render();
-    m_quit_button.render();
+    if (ui::button(m_tutorial_button)) {
+        m_next_scene_id = SceneId::Tutorial;
+    }
+
+    if (ui::button(m_quit_button)) {
+        m_should_quit = true;
+    }
 }
 
 void MainMenuScene::shutdown() {
-    m_play_button.reset_state();
-    m_tutorial_button.reset_state();
-    m_quit_button.reset_state();
-
     Audio::get().stop_active_music();
     Scene::shutdown();
 }
 
+// ============================================================================
+// Win
+// ============================================================================
+
 WinScene::WinScene() : Scene(SceneId::Win) {
-    m_main_menu_button.set_position({constants::SCREEN_CENTER.x, constants::SCREEN_HEIGHT * 0.75f})
-        .set_size({250.0f, 75.0f})
-        .set_texture("ui_generic_btn");
-
-    m_main_menu_button.m_is_clickable = true;
-    m_main_menu_button.m_text = "Main Menu";
-
-    m_quit_button.set_position({constants::SCREEN_CENTER.x, constants::SCREEN_HEIGHT * 0.85f})
-        .set_size({250.0f, 75.0f})
-        .set_texture("ui_generic_btn");
-
-    m_quit_button.m_is_clickable = true;
-    m_quit_button.m_text = "Quit";
+    m_main_menu_button = make_menu_button("Main Menu", 0.75f);
+    m_quit_button = make_menu_button("Quit", 0.85f);
 }
 
 void WinScene::initialize() {
@@ -97,24 +76,9 @@ void WinScene::initialize() {
     Audio::get().play_sound("victory");
 }
 
-void WinScene::update(float) {
-    m_main_menu_button.update(true);
-    if (IsKeyDown(KeyboardKey::KEY_ENTER)) {
-        m_main_menu_button.m_is_pressed = true;
-    }
+void WinScene::update(float) {}
 
-    m_quit_button.update(true);
-
-    if (m_quit_button.m_is_pressed) {
-        m_should_quit = true;
-    }
-
-    if (m_main_menu_button.m_is_pressed) {
-        m_next_scene_id = SceneId::MainMenu;
-    }
-}
-
-void WinScene::render_ui() const {
+void WinScene::render_ui() {
     ui::text_outlined(
         "main",
         "You escaped to paradise!!!",
@@ -125,31 +89,22 @@ void WinScene::render_ui() const {
         BLACK
     );
 
-    m_main_menu_button.render();
-    m_quit_button.render();
+    if (ui::button(m_main_menu_button) || IsKeyPressed(KEY_ENTER)) {
+        m_next_scene_id = SceneId::MainMenu;
+    }
+
+    if (ui::button(m_quit_button)) {
+        m_should_quit = true;
+    }
 }
 
-void WinScene::shutdown() {
-    m_main_menu_button.reset_state();
-    m_quit_button.reset_state();
-
-    Scene::shutdown();
-}
+// ============================================================================
+// Lose
+// ============================================================================
 
 LoseScene::LoseScene() : Scene(SceneId::Lose) {
-    m_main_menu_button.set_position({constants::SCREEN_CENTER.x, constants::SCREEN_HEIGHT * 0.75f})
-        .set_size({250.0f, 75.0f})
-        .set_texture("ui_generic_btn");
-
-    m_main_menu_button.m_is_clickable = true;
-    m_main_menu_button.m_text = "Main Menu";
-
-    m_quit_button.set_position({constants::SCREEN_CENTER.x, constants::SCREEN_HEIGHT * 0.85f})
-        .set_size({250.0f, 75.0f})
-        .set_texture("ui_generic_btn");
-
-    m_quit_button.m_is_clickable = true;
-    m_quit_button.m_text = "Quit";
+    m_main_menu_button = make_menu_button("Main Menu", 0.75f);
+    m_quit_button = make_menu_button("Quit", 0.85f);
 }
 
 void LoseScene::initialize() {
@@ -160,24 +115,9 @@ void LoseScene::initialize() {
     Audio::get().play_sound("lose");
 }
 
-void LoseScene::update(float) {
-    m_main_menu_button.update(true);
-    if (IsKeyDown(KeyboardKey::KEY_ENTER)) {
-        m_main_menu_button.m_is_pressed = true;
-    }
+void LoseScene::update(float) {}
 
-    m_quit_button.update(true);
-
-    if (m_quit_button.m_is_pressed) {
-        m_should_quit = true;
-    }
-
-    if (m_main_menu_button.m_is_pressed) {
-        m_next_scene_id = SceneId::MainMenu;
-    }
-}
-
-void LoseScene::render_ui() const {
+void LoseScene::render_ui() {
     ui::text_outlined(
         "main",
         "All that for NOTHING...",
@@ -188,13 +128,11 @@ void LoseScene::render_ui() const {
         BLACK
     );
 
-    m_main_menu_button.render();
-    m_quit_button.render();
-}
+    if (ui::button(m_main_menu_button) || IsKeyPressed(KEY_ENTER)) {
+        m_next_scene_id = SceneId::MainMenu;
+    }
 
-void LoseScene::shutdown() {
-    m_main_menu_button.reset_state();
-    m_quit_button.reset_state();
-
-    Scene::shutdown();
+    if (ui::button(m_quit_button)) {
+        m_should_quit = true;
+    }
 }

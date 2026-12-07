@@ -1,12 +1,18 @@
 {
     "title": { "path": "title.png" },
     "bg_cave": { "path": "bg/cave.png" },
+    "bg_crystal_cave": { "path": "bg/crystal-cave.png" },
+    "bg_forest": { "path": "bg/forest.png" },
     "bg_main_menu": { "path": "bg/main-menu.png" },
     "bg_map": { "path": "bg/map.png" },
     "bg_victory": { "path": "bg/victory.png" },
     "bg_lose": { "path": "bg/lose.png" },
     "bg_rest": { "path": "bg/rest.png" },
     "bg_merchant": { "path": "bg/merchant.png" },
+    "bg_tutorial": { "path": "bg/tutorial.png" },
+
+    "tut_map": { "path": "tutorial/annotated-map.png" },
+    "tut_combat": { "path": "tutorial/annotated-combat.png" },
 
     "sorcerer": {
         "type": "sheet",
@@ -66,12 +72,24 @@
         "animations": {
             "idle": {
                 "path": "demon_head/idle.png",
-                "dimensions": [4, 1]
+                "dimensions": [4, 1],
+                "fps": 6
             },
             "attack": {
                 "path": "demon_head/attack.png",
                 "dimensions": [8, 1],
                 "loop": false
+            }
+        }
+    },
+    "golem": {
+        "type": "sheet",
+        "path": "golem.png",
+        "dimensions": [8, 1],
+        "default_animation": "idle",
+        "animations": {
+            "idle": {
+                "fps": 8
             }
         }
     },
@@ -83,6 +101,7 @@
     "ui_end_turn_btn": { "path": "ui/end-turn-btn.png" },
     "ui_generic_btn": { "path": "ui/generic-btn.png" },
     "ui_generic_bg": { "path": "ui/generic-bg.png" },
+    "ui_arrow": { "path": "ui/arrow.png" },
 
     "i_card_pile": { "path": "icons/card-pile.png" },
     "i_fire": { "path": "icons/fire.png" },
@@ -102,6 +121,7 @@
     "i_map_boss": { "path": "icons/map-boss.png" },
     "i_exploding": { "path": "icons/exploding.png" },
     "i_weak": { "path": "icons/weak.png" },
+    "i_frail": { "path": "icons/frail.png" },
 
     "ca_fireball": { "path": "card_art/fireball.png" },
     "ca_ice_shield": { "path": "card_art/ice-shield.png" },
@@ -132,5 +152,6 @@
     "r_barbell": { "path": "relics/barbell.png" },
     "r_anchor": { "path": "relics/anchor.png" },
     "r_giant_coin": { "path": "icons/gold.png" },
-    "r_lantern": { "path": "relics/lantern.png" }
+    "r_lantern": { "path": "relics/lantern.png" },
+    "r_cool_rock": { "path": "relics/cool-rock.png" }
 }

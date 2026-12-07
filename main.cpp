@@ -17,7 +17,7 @@
 #include "game_state.h"
 #include "room.h"
 #include "shader_program.h"
-#include "ui/ui_manager.h"
+#include "ui/widgets.h"
 
 enum class AppStatus { RUNNING, TERMINATED };
 AppStatus g_app_status = AppStatus::RUNNING;
@@ -79,6 +79,10 @@ void initialize() {
 }
 
 void process_input() {
+    if (IsKeyDown(KeyboardKey::KEY_R)) {
+        g_game_state->abandon_run();
+    }
+
     if (IsKeyDown(KeyboardKey::KEY_Q) || WindowShouldClose() || g_game_state->m_should_quit) {
         g_app_status = AppStatus::TERMINATED;
     }
@@ -104,8 +108,6 @@ void update() {
             g_app_status = AppStatus::TERMINATED;
         }
 
-        ui::Manager::get().update(constants::FIXED_TIMESTEP);
-
         delta_time -= constants::FIXED_TIMESTEP;
     }
 
@@ -129,8 +131,10 @@ void render() {
 
     EndMode2D();
 
+    ui::begin_frame();
     g_game_state->render_ui();
-    ui::Manager::get().render();
+    ui::end_frame();
+
     EffectPlayer::get().render(Effect::Layer::Overlay);
 
     EndDrawing();

@@ -23,9 +23,6 @@ struct Level {
 // TODO: https://www.reddit.com/r/slaythespire/comments/ndqweh/i_have_reverseengineered_map_generation_algorithm/?share_id=i-ibLDHNZrlNC1fb0dlRX&utm_medium=ios_app&utm_name=ioscss&utm_source=share&utm_term=1
 
 class Map {
-public:
-    static constexpr uint32_t LEVEL_COUNT = 10;
-
 private:
     std::mt19937 m_random_gen;
 

@@ -1,28 +1,26 @@
 #pragma once
 
+#include <memory>
+#include <string>
+#include <vector>
+
 #include "cards/card.h"
-#include "ui/base_elements.h"
-#include "ui/ui_manager.h"
 
 namespace ui {
 
-class CardChoice: public Element {
+class CardChoice {
 private:
-    std::vector<std::string> m_card_ids;
-    std::function<void(const std::string&)> m_on_card_chosen;
     std::vector<std::unique_ptr<Card>> m_cards;
-    TextLabel m_title;
-    Button m_skip;
 
 public:
-    CardChoice(
-        const std::vector<std::string>& card_ids,
-        const std::function<void(const std::string&)>& on_card_chosen
-    );
+    void open(const std::vector<std::string>& card_ids);
+    void close();
 
-    bool update(float delta_time, const Input& input) override;
+    bool is_open() const {
+        return !m_cards.empty();
+    }
 
-    void render() const override;
+    std::string run();
 };
 
 } // namespace ui

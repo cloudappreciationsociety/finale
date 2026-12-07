@@ -25,7 +25,7 @@ const float MIN_DURATION = 0.35;
 const float MAX_DURATION = 1.0;
 
 // How far out from the center the red starts (0 = center, 1 = corners)
-const float INNER_EDGE = 0.6;
+const float INNER_EDGE = 0.4;
 
 float flash_strength() {
     if (hit_health_ratio > LOW_HEALTH_THRESHOLD) {

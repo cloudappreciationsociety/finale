@@ -3,7 +3,10 @@
 #include <unordered_map>
 
 #include "audio.h"
-#include "ui/ui_manager.h"
+#include "ui/icon.h"
+#include "ui/topbar.h"
+#include "ui/ui.h"
+#include "ui/widgets.h"
 
 static const std::unordered_map<LevelType, std::string> LEVEL_TEXTURES = {
     {LevelType::Combat, "i_map_enemy"},
@@ -13,12 +16,31 @@ static const std::unordered_map<LevelType, std::string> LEVEL_TEXTURES = {
     {LevelType::Rest, "i_map_rest"},
 };
 
+static SceneId scene_for(LevelType type) {
+    switch (type) {
+        case (LevelType::Combat):
+            return SceneId::Combat;
+        case (LevelType::Rest):
+            return SceneId::Rest;
+        case (LevelType::Merchant):
+            return SceneId::Merchant;
+        case (LevelType::EliteCombat):
+            return SceneId::EliteCombat;
+        case (LevelType::Boss):
+            return SceneId::Boss;
+        default:
+            return SceneId::NoScene;
+    }
+}
+
+static Vector2 to_screen(Vector2 fraction) {
+    return {fraction.x * constants::SCREEN_SIZE.x, fraction.y * constants::SCREEN_SIZE.y};
+}
+
 MapScene::MapScene() : Scene(SceneId::Map) {}
 
 void MapScene::load_map(Map* map) {
     m_map = map;
-
-    m_level_buttons.clear();
 }
 
 void MapScene::initialize() {
@@ -26,103 +48,62 @@ void MapScene::initialize() {
 
     this->load_background("bg_map");
     Audio::get().play_music("music_map");
-
-    for (auto level : m_map->m_levels) {
-        Vector2 position = {
-            level->position.x * constants::SCREEN_SIZE.x,
-            level->position.y * constants::SCREEN_SIZE.y
-        };
-
-        const bool is_boss = level->type == LevelType::Boss;
-        const float size = is_boss ? 175.0f : 100.0f;
-
-        ui::Manager& manager = ui::Manager::get();
-        ui::Button* button = manager.add(ui::LayerId::Hud, new ui::Button({size, size}));
-        button->m_icon.set_texture(LEVEL_TEXTURES.at(level->type));
-        button->set_center(position);
-        button->m_on_click = [this, level]() {
-            switch (level->type) {
-                case (LevelType::Combat): {
-                    m_next_scene_id = SceneId::Combat;
-                    break;
-                }
-                case (LevelType::Rest): {
-                    m_next_scene_id = SceneId::Rest;
-                    break;
-                }
-                case (LevelType::Merchant): {
-                    m_next_scene_id = SceneId::Merchant;
-                    break;
-                }
-                case (LevelType::EliteCombat): {
-                    m_next_scene_id = SceneId::EliteCombat;
-                    break;
-                }
-                case (LevelType::Boss): {
-                    m_next_scene_id = SceneId::Boss;
-                    break;
-                }
-                default:
-                    break;
-            }
-        };
-
-        m_level_buttons.emplace_back(button);
-    }
 }
 
-void MapScene::update(float) {
-    for (size_t i = 0; i < m_map->m_levels.size(); ++i) {
-        auto button = m_level_buttons.at(i);
+void MapScene::update(float) {}
 
-        if (i == m_map->m_next_index) {
-            button->m_icon.m_is_clickable = true;
-        } else {
-            button->m_icon.reset_state();
-            button->m_icon.m_is_clickable = false;
-        }
-    }
-}
+void MapScene::render_ui() {
+    ui::text(
+        "main",
+        TextFormat("Map - Level %i", m_map->m_next_index + 1),
+        to_screen({0.5f, 0.1f}),
+        32,
+        BLACK
+    );
 
-void MapScene::render_ui() const {
-    // Draw lines between each level
+    // Lines between each level
     for (auto level : m_map->m_levels) {
-        Vector2 from = {
-            level->position.x * constants::SCREEN_SIZE.x,
-            level->position.y * constants::SCREEN_SIZE.y
-        };
-
         for (auto next : level->adj_levels) {
-            Vector2 to = {
-                next->position.x * constants::SCREEN_SIZE.x,
-                next->position.y * constants::SCREEN_SIZE.y
-            };
-
-            DrawLineEx(from, to, 4.0f, Fade(WHITE, 0.6f));
+            DrawLineEx(
+                to_screen(level->position),
+                to_screen(next->position),
+                4.0f,
+                Fade(WHITE, 0.6f)
+            );
         }
     }
 
     for (size_t i = 0; i < m_map->m_levels.size(); ++i) {
-        auto button = m_level_buttons.at(i);
+        const Level* level = m_map->m_levels[i];
+        const float size = (level->type == LevelType::Boss) ? 175.0f : 100.0f;
 
-        Color color = WHITE;
-        if (i < m_map->m_next_index) {
-            color = Fade(color, 0.35f);
-        } else if (i > m_map->m_next_index) {
-            color = Fade(color, 0.5f);
+        ui::Icon icon;
+        icon.set_texture(LEVEL_TEXTURES.at(level->type))
+            .set_position(to_screen(level->position))
+            .set_size({size, size});
+        icon.m_hover_scale = 1.05f;
+
+        // Only the next level can be entered; the rest are faded
+        if (i == m_map->m_next_index) {
+            icon.set_size({size * 1.35f, size * 1.35f});
+
+            if (ui::button(icon)) {
+                m_next_scene_id = scene_for(level->type);
+            }
+        } else {
+            icon.m_texture.m_tint = Fade(WHITE, (i < m_map->m_next_index) ? 0.35f : 0.5f);
         }
 
-        button->m_icon.m_texture.m_tint = color;
+        icon.render();
     }
+
+    ui::topbar(*m_player);
 }
 
 void MapScene::shutdown() {
     Audio::get().stop_active_music();
 
     m_map = nullptr;
-
-    m_level_buttons.clear();
-    ui::Manager::get().clear();
 
     Scene::shutdown();
 }

@@ -39,6 +39,11 @@ Icon& Icon::set_size(Vector2 size) {
     return *this;
 }
 
+Icon& Icon::set_scale(float scale) {
+    m_texture.set_scale(scale);
+    return *this;
+}
+
 Icon& Icon::set_text(const std::string& text) {
     m_text = text;
     return *this;
@@ -49,34 +54,18 @@ bool Icon::contains_point(Vector2 point) const {
         && std::fabs(point.y - m_texture.m_position.y) <= m_texture.m_size.y / 2.0f;
 }
 
-void Icon::update(bool accepts_input) {
-    m_was_clicked = false;
-
-    m_is_hovered = m_is_enabled && this->contains_point(GetMousePosition());
-
-    if (!m_is_clickable || !m_is_enabled || !accepts_input) {
-        m_is_pressed = false;
-        return;
-    }
-
-    if (m_is_hovered && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
-        m_is_pressed = true;
-    }
-
-    // A click is a press and a release that both happen on the icon
-    if (IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) {
-        if (m_is_pressed && m_is_hovered) {
-            m_was_clicked = true;
-        }
-
-        m_is_pressed = false;
-    }
+Rectangle Icon::get_bounds() const {
+    return {
+        m_texture.m_position.x - m_texture.m_size.x / 2.0f,
+        m_texture.m_position.y - m_texture.m_size.y / 2.0f,
+        m_texture.m_size.x,
+        m_texture.m_size.y
+    };
 }
 
-void Icon::render() const {
-    const bool reacts = m_is_clickable && m_is_enabled;
-    const bool hovered = reacts && m_is_hovered;
-    const bool pressed = reacts && m_is_pressed;
+void Icon::render(bool is_hovered, bool is_pressed) const {
+    const bool hovered = m_is_enabled && is_hovered;
+    const bool pressed = m_is_enabled && is_pressed;
 
     if (m_texture.is_loaded()) {
         if (hovered || pressed || !m_is_enabled) {

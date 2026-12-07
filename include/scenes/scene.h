@@ -28,6 +28,8 @@ public:
     virtual void initialize() = 0;
     virtual void update(float delta_time) = 0;
     virtual void render() const;
-    virtual void render_ui() const {};
+
+    virtual void render_ui() {}
+
     virtual void shutdown();
 };

@@ -47,6 +47,7 @@ public:
 
     float calculate_damage_dealt(float base) const;
     float calculate_damage_taken(float base) const;
+    float calculate_defense_gained(float base) const;
 
     void add_status_effect(StatusEffect* effect);
 

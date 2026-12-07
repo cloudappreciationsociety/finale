@@ -13,5 +13,6 @@ enum class SceneId {
     Rest,
     EliteCombat,
     Merchant,
-    Boss
+    Boss,
+    Tutorial
 };

@@ -18,7 +18,11 @@ public:
         StatusEffect("vulnerable", "Vulnerable", "i_intent_none", Kind::Duration, amount) {}
 
     std::string get_description() const override {
-        return "Take 50% more damage from attacks";
+        return TextFormat(
+            "Take 50%% more damage from attacks for %i %s",
+            m_amount,
+            (m_amount == 1) ? "turn" : "turns"
+        );
     }
 };
 
@@ -28,7 +32,11 @@ public:
         StatusEffect("weak", "Weak", "i_weak", Kind::Duration, amount) {}
 
     std::string get_description() const override {
-        return "Deal 25% less damage";
+        return TextFormat(
+            "Deal 25%% less damage for %i %s",
+            m_amount,
+            (m_amount == 1) ? "turn" : "turns"
+        );
     }
 };
 
@@ -38,7 +46,11 @@ public:
         StatusEffect("strength", "Strength", "i_intent_attack", Kind::Intensity, amount) {}
 
     std::string get_description() const override {
-        return TextFormat("Deal %i more damage", m_amount);
+        if (m_amount > 0) {
+            return TextFormat("Deal %i more damage", m_amount);
+        } else {
+            return TextFormat("Deal %i less damage", std::abs(m_amount));
+        }
     }
 };
 
@@ -214,6 +226,34 @@ public:
     }
 };
 
+class Dexterity: public StatusEffect {
+public:
+    Dexterity(int32_t amount, const json&) :
+        StatusEffect("dexterity", "Dexterity", "i_defense", Kind::Intensity, amount) {}
+
+    std::string get_description() const override {
+        if (m_amount > 0) {
+            return TextFormat("Increases defense gained by %i", m_amount);
+        } else {
+            return TextFormat("Reduces defense gained by %i", std::abs(m_amount));
+        }
+    }
+};
+
+class Frail: public StatusEffect {
+public:
+    Frail(int32_t amount, const json&) :
+        StatusEffect("frail", "Frail", "i_frail", Kind::Duration, amount) {}
+
+    std::string get_description() const override {
+        return TextFormat(
+            "Defense gained is reduced by 25%% for %i %s",
+            m_amount,
+            (m_amount == 1) ? "turn" : "turns"
+        );
+    }
+};
+
 struct StatusEffectEntry {
     const char* id;
     StatusEffect* (*constructor)(int32_t amount, const json& params);
@@ -233,7 +273,9 @@ const StatusEffectEntry STATUS_EFFECT_TABLE[] = {
     {"wall_of_fire", &construct_status_effect<WallOfFire>},
     {"mana_well", &construct_status_effect<ManaWell>},
     {"frost_armor", &construct_status_effect<FrostArmor>},
-    {"crystallize", &construct_status_effect<Crystallize>}
+    {"crystallize", &construct_status_effect<Crystallize>},
+    {"dexterity", &construct_status_effect<Dexterity>},
+    {"frail", &construct_status_effect<Frail>}
 };
 
 constexpr size_t STATUS_EFFECT_COUNT = sizeof(STATUS_EFFECT_TABLE) / sizeof(STATUS_EFFECT_TABLE[0]);

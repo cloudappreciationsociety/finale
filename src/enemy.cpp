@@ -29,6 +29,7 @@ static EnemyDefinition build_enemy_def(const std::string& id, const json& data) 
     def.display_name = data.value("display_name", id);
     def.texture = data.at("texture").get<std::string>();
     def.health = data.at("health").get<float>();
+    def.defense = data.value("defense", 0.0f);
     def.scale = data.value("scale", 1.0f);
     def.flip_x = data.value("flip_x", false);
 
@@ -45,10 +46,6 @@ static EnemyDefinition build_enemy_def(const std::string& id, const json& data) 
 
     for (const json& action : data.at("actions")) {
         def.actions.push_back(Action::from_json(action));
-    }
-
-    if (def.actions.empty()) {
-        throw std::runtime_error("an enemy needs at least one action");
     }
 
     return def;
@@ -103,6 +100,7 @@ Enemy* Enemy::create(const std::string& id) {
     enemy->m_texture.m_is_flipped_x = def.flip_x;
     enemy->m_actions = def.actions;
     enemy->reset_health(def.health);
+    enemy->m_defense = def.defense;
 
     return enemy;
 }
